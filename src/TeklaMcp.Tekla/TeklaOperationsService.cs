@@ -841,7 +841,20 @@ public sealed partial class TeklaModelService
                 var mo = SelectByGuids(model, new[] { guid }, errors).FirstOrDefault();
                 if (mo == null) { result.Errors.AddRange(errors); return (false, null); }
                 var phase = new TSM.Phase(phaseNumber);
-                if (!mo.SetPhase(phase) || !mo.Modify()) { result.Errors.Add("SetPhase refused " + guid + "."); return (false, null); }
+                // SetPhase writes the phase itself; a following Modify() can write the object's
+                // cached (old) phase back — live Tekla 2022 reported success while PHASE stayed.
+                // So: SetPhase, read back, and only then try Modify as a fallback.
+                if (!mo.SetPhase(phase)) { result.Errors.Add("SetPhase refused " + guid + "."); return (false, null); }
+                if (ReadPhase(model, guid) != phaseNumber)
+                {
+                    mo.Modify();
+                    if (ReadPhase(model, guid) != phaseNumber)
+                    {
+                        result.Errors.Add("Tekla accepted SetPhase but " + guid + " is still in phase " +
+                                          ReadPhase(model, guid) + ".");
+                        return (false, null);
+                    }
+                }
                 result.ModifiedCount++;
                 return (true, null);
             },
@@ -850,6 +863,17 @@ public sealed partial class TeklaModelService
                 var mo = SelectByGuids(model, new[] { guid }, errors).FirstOrDefault();
                 return mo == null ? null : MapBasic(mo) ?? new ModelObjectInfo { Guid = guid, Type = mo.GetType().Name };
             });
+    }
+
+    private static int ReadPhase(TSM.Model model, string guid)
+    {
+        try
+        {
+            var fresh = model.SelectModelObject(new TS.Identifier(new Guid(guid)));
+            if (fresh != null && fresh.GetPhase(out TSM.Phase p)) return p.PhaseNumber;
+        }
+        catch { /* unreadable */ }
+        return -1;
     }
 
     public WriteResult AttachToAssembly(string mainGuid, IReadOnlyList<string> guids, bool asSubAssemblies, bool apply)

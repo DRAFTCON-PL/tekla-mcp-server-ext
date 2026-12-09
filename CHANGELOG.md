@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tekla_export_nc_files`: the preview warns when model numbering is not up to date.
 - `tekla_attach_to_assembly`: parts already in the target assembly are left out and named.
 - `tekla_list_macros`: folder paths normalized (no doubled backslashes, no duplicates).
+- `tekla_set_phase`: reads the phase back after SetPhase; Modify() only as a fallback (live Tekla 2022 reported success while the phase stayed unchanged), and an unchanged phase is an error.
 
 ## [Unreleased]
 
