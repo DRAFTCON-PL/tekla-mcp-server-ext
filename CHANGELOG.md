@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+31 tools added (151 in total, 63 read-only, 54 for drawings) and eight MCP prompts. Everything
+is written against the Tekla 2022 Open API (net48) and also compiles for 2021.
+
+### Added
+
+- **Clash check with results** — `tekla_run_clash_check` (ClashCheckHandler + ClashDetected/ClashCheckDone events).
+- **Tekla exporters** — `tekla_export_ifc` (IFC4 with property sets, Tekla 2022+), `tekla_export_nc_files`, `tekla_create_report`; output only under the file-exchange roots.
+- **Catalog validation** — `tekla_validate_catalog`; the part-creating tools refuse unknown profiles/materials with suggestions (`skipCatalogCheck` to bypass).
+- **Detailing** — `tekla_create_bolt_groups`, `tekla_create_welds`, `tekla_create_cuts`, `tekla_move_objects`, `tekla_join_parts`, `tekla_attach_to_assembly`.
+- **Phases and filters** — `tekla_list_phases`, `tekla_create_phase`, `tekla_set_phase`, `tekla_list_filters`, `tekla_create_filter`, `tekla_count_by_filter`, `tekla_use_filter`.
+- **Visualization and macros** — `tekla_visualize_objects`, `tekla_list_macros`, `tekla_run_macro`.
+- **Snapshots** — `tekla_summarize_snapshot`, `tekla_query_snapshot`, `tekla_diff_snapshots`, `tekla_find_nearby_objects`, `tekla_find_numbering_conflicts`, `tekla_match_reference_objects`; export field `partPos`.
+- **Inspection** — `tekla_compare_objects`, `tekla_check_drawing_content`, `tekla_select_model_objects_from_drawings`.
+- **Semantic search** — `tekla_search_attributes`; `tekla_search_api` gains `mode`. BM25 always; with `TEKLA_MCP_SEMANTIC=1` hybrid BM25 + local ONNX embeddings (multilingual-e5-small, not shipped). New project `TeklaMcp.Semantic`.
+- **MCP prompts** — eight workflow prompts.
+- **Call log** — `TEKLA_MCP_CALL_LOG` writes a JSONL audit of tool calls.
+
 ## [0.9.1] - 2026-12-07
 
 Patch release addressing the Tekla 2026 field reports

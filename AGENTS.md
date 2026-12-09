@@ -83,6 +83,7 @@ Windows `net48` build.
 | `src/TeklaMcp.Core/` | netstandard2.0 | `ITeklaModelService` + DTOs + backend-agnostic logic (aggregation, IFC placement reader, file-exchange formats/policy, curve/solid/grid math, schematic renderer + PNG encoder, write outcomes, connection-error classification, `ToolExposure` = the read-only/toolset switches) |
 | `src/TeklaMcp.Mock/` | netstandard2.0 | mock backend: synthetic frame + arch PolyBeam, stateful drawings; one partial file per area |
 | `src/TeklaMcp.Scripting/` | netstandard2.0 | Roslyn script escape hatch (policy, approval gate, reference selection, engine, SafeJson) + API reference generation and search. References Core; no Tekla references — Tekla assemblies are supplied at runtime |
+| `src/TeklaMcp.Semantic/` | netstandard2.0 | BM25 + optional ONNX embeddings (multilingual-e5-small, user-installed) for `tekla_search_api mode=semantic` and `tekla_search_attributes`; built-in Unigram tokenizer. References Core; no Tekla references |
 | `src/TeklaMcp.Tekla/` | net48 (x64) | real Tekla Open API backend (runs on Windows only; compiles anywhere) — `TeklaModelService` split into one partial file per area, plus assembly loading and the remoting channel |
 | `src/TeklaMcp.Server/` | net8.0 (+net48 on Windows) | MCP host (`Program.cs`, `ToolErrorFilter`, `ShutdownGuard`, `ToolRegistration` + `ServerMode` for read-only mode/toolsets) + `tekla_*` tools in `Tools/` |
 | `tests/TeklaMcp.Tests/` | net8.0 | xUnit tests (mock-only, no Tekla). References Core/Mock/Scripting — NOT the Server, so the tool layer is covered only by the smoke |
@@ -170,7 +171,7 @@ Tool files (`src/TeklaMcp.Server/Tools/`):
    short overview: it lists toolsets, not tools — keep per-tool detail in `docs/tools.md`.
 6. **Bump the smoke's tool count.** `tests/TeklaMcp.Smoke` asserts the EXACT number of registered
    tools, passed as its second argument in BOTH `.github/workflows/ci.yml` and
-   `.github/workflows/release.yml` (currently `120`). Adding or removing a tool without changing
+   `.github/workflows/release.yml` (currently `151`). Adding or removing a tool without changing
    both fails CI. Keep workflows, the documented counts and `tools/list` equal.
 7. Add the user-facing change to `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md), and tests in
    `tests/TeklaMcp.Tests` for any Core/Mock/Scripting logic.
@@ -756,7 +757,7 @@ Add tests when you touch `Core`/`Mock`/`Scripting` logic (keep the project `net8
 ```bash
 dotnet build src/TeklaMcp.Server -c Release
 dotnet run --project tests/TeklaMcp.Smoke -c Release -- \
-  src/TeklaMcp.Server/bin/Release/net8.0/TeklaMcp.Server.dll 120
+  src/TeklaMcp.Server/bin/Release/net8.0/TeklaMcp.Server.dll 151
 ```
 It is what CI and the release workflow run after the unit tests, and it asserts EXACT values:
 

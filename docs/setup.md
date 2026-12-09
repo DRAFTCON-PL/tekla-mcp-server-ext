@@ -142,6 +142,10 @@ environment.
 | `TEKLA_MCP_ISSUES_URL` | this repository's new-issue page | Where `tekla_report_gap` drafts point, e.g. an internal tracker. |
 | `TEKLA_MCP_READ_ONLY` | off | `1` (or `true`/`yes`/`on`) serves only read tools and makes every write path refuse — see below. Any value other than `0`/`false`/`no`/`off` also turns it on. |
 | `TEKLA_MCP_TOOLSETS` | all | Comma-separated toolsets to serve, e.g. `model,analytics` — see below. An unknown name stops the server. |
+| `TEKLA_MCP_SEMANTIC` | off | `1` turns on semantic ranking in `tekla_search_api` / `tekla_search_attributes` — see [semantic-search.md](semantic-search.md). |
+| `TEKLA_MCP_EMBEDDING_MODEL` | `%LOCALAPPDATA%\TeklaMcp\models\multilingual-e5-small` | Folder with `model_quantized.onnx` (or `model.onnx`) and `tokenizer.json`. |
+| `TEKLA_MCP_ATTRIBUTE_FILES` | auto (`TplEd\settings` of the install, `XS_SYSTEM`/`XS_FIRM`/`XS_PROJECT`) | `;`-separated attribute definition files or folders (`contentattributes*.lst`) for `tekla_search_attributes`. |
+| `TEKLA_MCP_CALL_LOG` | off | `1` appends every tool call (time, tool, duration, error, arguments) to `%LOCALAPPDATA%\TeklaMcp\logs\calls.jsonl`; any other value is the log file path. |
 
 ### Read-only mode and toolsets
 

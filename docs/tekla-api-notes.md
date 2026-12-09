@@ -927,3 +927,21 @@ above and [the backlog](backlog.md) for version-specific coverage.
   that a deliberately wrong zip (e.g. tekla2021 on running Tekla 2023) produces the
   "wrong build for this Tekla version" message — and (v0.8.0) that starting the right Tekla
   afterwards recovers without a server restart.
+
+
+## Model operations added for Tekla 2022 (not yet verified live)
+
+Signatures checked against the Tekla 2022.0.10715 NuGet XML docs; behaviour to confirm on a live
+model:
+
+* `ClashCheckHandler.RunClashCheckWithOptions(betweenRefModels, insideRefModels, minDistance, betweenParts)`
+  checks the **selected** objects; results arrive through `Events.ClashDetected` / `ClashCheckDone`
+  (registered before the run, unregistered after). A whole-model run selects all parts first.
+* `Operation.CreateIFC4ExportFromAll/FromSelected` (8 parameters, 2022+) is called by reflection so
+  the 2021 build still compiles; on 2021 the tool reports the export as unavailable.
+* `Operation.RunMacro` returns before the macro ends; the tool polls `IsMacroRunning` ≤ 45 s.
+* Filters are written with `Tekla.Structures.Filtering.Filter.CreateFile(OBJECT_GROUP_SELECTION|VIEW)`
+  into `<model>\attributes`; `ModelObjectSelector.GetObjectsByFilterName` reads selection filters.
+* No Open API in 2022 for: model DWG/DXF export, exploding a component.
+* `contentattributes_global.lst` location and line format (`NAME TYPE "label" …`) are assumed from
+  the Template Editor settings; the parser is lenient, `TEKLA_MCP_ATTRIBUTE_FILES` overrides discovery.

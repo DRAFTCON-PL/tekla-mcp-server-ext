@@ -26,6 +26,12 @@ public sealed class ApiSearchResult
 
     /// <summary>What the agent should do next (hint, not an error).</summary>
     public string? Guidance { get; set; }
+
+    /// <summary>keyword (substring match), bm25 or hybrid (BM25 + vectors) — see TEKLA_MCP_SEMANTIC.</summary>
+    public string Mode { get; set; } = "keyword";
+
+    /// <summary>State of the semantic index when semantic search is enabled.</summary>
+    public string? SemanticStatus { get; set; }
 }
 
 /// <summary>One matching type in the API reference.</summary>

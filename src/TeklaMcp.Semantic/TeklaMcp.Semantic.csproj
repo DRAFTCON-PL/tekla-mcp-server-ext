@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Local semantic search (RAG retrieval) over the Tekla Open API reference and the attribute
+    definitions of the installed Tekla: BM25 keyword index + optional dense embeddings computed
+    in-process with ONNX Runtime (multilingual-e5-small, downloaded by the user — not shipped).
+    Opt-in with TEKLA_MCP_SEMANTIC=1; without the model everything falls back to BM25.
+    No Tekla references (golden rule #1). netstandard2.0 so both server builds can use it.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>TeklaMcp.Semantic</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 1.22.x: managed part targets netstandard2.0 (net48 server) and net8.0; native win-x64 included. -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.22.1" />
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TeklaMcp.Core\TeklaMcp.Core.csproj" />
+  </ItemGroup>
+
+</Project>

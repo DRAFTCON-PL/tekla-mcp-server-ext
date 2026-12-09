@@ -215,7 +215,8 @@ public static class ModelScriptTools
 
     [McpServerTool(Name = "tekla_search_api", ReadOnly = true, OpenWorld = false)]
     [Description(
-        "Search the local Tekla Open API reference by keywords (type names + member signature lines). " +
+        "Search the local Tekla Open API reference: by keywords (type names + member signature lines), or — with " +
+        "TEKLA_MCP_SEMANTIC=1 / mode=semantic — by meaning (BM25 + local embeddings, any language). " +
         "ALWAYS verify signatures here before writing a tekla_run_csharp script — do not guess API members. " +
         "Good queries are 1-3 short tokens: 'Beam StartPoint', 'GetReportProperty', 'ModelObjectSelector'. " +
         "Follow up with tekla_get_api_doc to read a matched type's full page. " +
@@ -224,8 +225,22 @@ public static class ModelScriptTools
     public static ApiSearchResult SearchApi(
         ITeklaModelService model,
         [Description("Search keywords (type and/or member name fragments), e.g. 'Beam profile'.")] string query,
-        [Description("Max matching types to return (default 10, max 50).")] int limit = 10)
-        => ApiReference.Search(query ?? "", limit, model.GetApiReferenceSource());
+        [Description("Max matching types to return (default 10, max 50).")] int limit = 10,
+        [Description("auto (default: semantic ranking when TEKLA_MCP_SEMANTIC=1, else keyword), keyword, or semantic " +
+                     "(BM25 + embeddings; describe the goal in words, any language, e.g. 'wstawić śrubę między dwie blachy').")]
+        string mode = "auto")
+    {
+        var m = (mode ?? "auto").Trim().ToLowerInvariant();
+        var semantic = m == "semantic" || (m == "auto" && TeklaMcp.Semantic.SemanticSearch.Enabled);
+        var capped = Math.Min(Math.Max(limit, 1), 50);
+        if (!semantic) return ApiReference.Search(query ?? "", capped, model.GetApiReferenceSource());
+        var result = SemanticSearchTools.SearchApi(model, query ?? "", capped);
+        if (result.Hits.Count > 0 || m == "semantic") return result;
+        // auto: nothing ranked (e.g. a bare identifier fragment) — fall back to the substring search.
+        var keyword = ApiReference.Search(query ?? "", capped, model.GetApiReferenceSource());
+        keyword.SemanticStatus = result.SemanticStatus;
+        return keyword;
+    }
 
     [McpServerTool(Name = "tekla_get_api_doc", ReadOnly = true, OpenWorld = false)]
     [Description(
