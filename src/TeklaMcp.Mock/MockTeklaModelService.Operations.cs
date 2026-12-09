@@ -182,7 +182,7 @@ public sealed partial class MockTeklaModelService
         return result;
     }
 
-    public WriteResult RefreshComponents(IReadOnlyList<string> guids, bool useSelection, int limit, bool apply)
+    public WriteResult RefreshComponents(IReadOnlyList<string> guids, bool useSelection, int limit, bool apply, bool renumber = false)
     {
         var result = new WriteResult { Operation = "refresh_components", Applied = apply, Backend = BackendName };
         foreach (var guid in guids)

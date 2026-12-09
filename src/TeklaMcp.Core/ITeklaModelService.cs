@@ -537,7 +537,7 @@ public interface ITeklaModelService
 
     /// <summary>Modify() (re-run) the components attached to the given parts/assemblies, or to the
     /// selection — the API equivalent of clicking each connection and pressing Modify.</summary>
-    WriteResult RefreshComponents(IReadOnlyList<string> guids, bool useSelection, int limit, bool apply);
+    WriteResult RefreshComponents(IReadOnlyList<string> guids, bool useSelection, int limit, bool apply, bool renumber = false);
 
     /// <summary>Combine two beams (Operation.Combine) or make a bent plate of two plates (CreateBentPlateByParts).</summary>
     WriteResult JoinParts(IReadOnlyList<JoinPartsSpec> specs, bool apply);

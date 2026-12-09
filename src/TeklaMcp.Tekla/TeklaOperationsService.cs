@@ -742,8 +742,7 @@ public sealed partial class TeklaModelService
                 var mo = SelectByGuids(model, new[] { guid }, errors).FirstOrDefault();
                 return mo == null ? null : MapBasic(mo) ?? new ModelObjectInfo { Guid = guid, Type = mo.GetType().Name };
             });
-        if (!spec.UpdateComponents) return transformResult;
-        if (!apply)
+        if (spec.UpdateComponents && !apply)
         {
             var model = GetConnectedModel();
             var errs = new List<string>();
@@ -752,19 +751,19 @@ public sealed partial class TeklaModelService
             if (count > 0)
                 transformResult.Message = AppendNote(transformResult.Message,
                     count + " component(s) attached to these objects will be updated (Modify) after the move/copy.");
-            return transformResult;
         }
-        if (touched.Count > 0)
+        if (spec.UpdateComponents && apply && touched.Count > 0)
         {
             var (ok, failed, notes) = ModifyComponents(GetConnectedModel(), CollectComponents(touched));
             transformResult.Message = AppendNote(transformResult.Message,
                 "Components updated: " + ok + (failed > 0 ? ", failed: " + failed + " (" + string.Join("; ", notes.Take(10)) + ")" : "") + ".");
             if (failed > 0) transformResult.Errors.AddRange(notes.Take(20));
         }
+        if (!apply || touched.Count > 0) AfterWriteNumbering(transformResult, spec.Renumber, apply);
         return transformResult;
     }
 
-    public WriteResult RefreshComponents(IReadOnlyList<string> guids, bool useSelection, int limit, bool apply)
+    public WriteResult RefreshComponents(IReadOnlyList<string> guids, bool useSelection, int limit, bool apply, bool renumber = false)
     {
         var model = GetConnectedModel();
         var result = new WriteResult { Operation = "refresh_components", Applied = apply, Backend = BackendName };
@@ -786,6 +785,7 @@ public sealed partial class TeklaModelService
         {
             result.Outcome = WriteOutcome.Planned;
             result.Message = components.Count + " component(s) attached to " + objects.Count + " object(s) would be updated (Modify).";
+            AfterWriteNumbering(result, renumber, false);
             return result;
         }
         var (ok, failed, notes) = ModifyComponents(model, components);
@@ -793,7 +793,32 @@ public sealed partial class TeklaModelService
         result.Errors.AddRange(notes.Take(50));
         result.Outcome = failed == 0 ? WriteOutcome.Committed : ok > 0 ? WriteOutcome.Partial : WriteOutcome.NotWritten;
         result.Message = "Components updated: " + ok + (failed > 0 ? ", failed: " + failed : "") + ".";
+        if (ok > 0) AfterWriteNumbering(result, renumber, true);
         return result;
+    }
+
+    /// <summary>After a geometry/component change: run numbering (renumber) or at least warn when
+    /// numbering is out of date. Preview only describes what would happen.</summary>
+    private void AfterWriteNumbering(WriteResult result, bool renumber, bool apply)
+    {
+        if (!apply)
+        {
+            result.Message = AppendNote(result.Message, renumber
+                ? "Numbering (modified objects, current settings) will run afterwards (renumber=true)."
+                : "Numbering will not run (renumber=false); positions may become out of date.");
+            return;
+        }
+        if (renumber)
+        {
+            var n = RunNumbering(true);
+            result.Message = AppendNote(result.Message, "Numbering: " + (n.Message ?? ""));
+            result.Errors.AddRange(n.Errors.Select(e => "numbering: " + e));
+            return;
+        }
+        bool? upToDate = null;
+        try { upToDate = TSMO.Operation.IsNumberingUpToDateAll(); } catch { }
+        if (upToDate == false)
+            result.Message = AppendNote(result.Message, "WARNING: model numbering is not up to date; run tekla_run_numbering before drawings/reports/NC.");
     }
 
     /// <summary>Components (connections, details, components) attached to parts; assemblies

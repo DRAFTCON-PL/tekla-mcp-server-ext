@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tekla_move_objects`: components attached to the moved parts and to the copies are updated (Modify) afterwards (`updateComponents`, default true); counts in the message.
 - New `tekla_refresh_components` (154 tools): update the components of given parts/assemblies/selection in one call.
 - New `tekla_run_numbering` (155 tools): numbering of modified objects with current settings. Tekla 2022 Open API has no numbering call, so it runs the Akit command `acmd_partnumbers_all` (as in Tekla's own CleanUpNumberingBeforeCreatingDrawings.cs) through a macro written to `%LOCALAPPDATA%\TeklaMcp\macros` (never into the Tekla folder); reports IsNumberingUpToDateAll before/after.
+- `tekla_move_objects` and `tekla_refresh_components`: new `renumber` (default true) runs numbering of modified objects after the change; with renumber=false they warn when numbering is out of date.
 
 ## [Unreleased]
 

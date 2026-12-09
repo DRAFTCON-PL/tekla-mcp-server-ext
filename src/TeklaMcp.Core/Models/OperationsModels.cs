@@ -240,6 +240,10 @@ public sealed class TransformSpec
     /// <summary>After the move/copy, Modify() every component (connection, detail, component)
     /// attached to the moved parts and to the copies, so they follow the new geometry.</summary>
     public bool UpdateComponents { get; set; } = true;
+
+    /// <summary>After the move/copy (and component update), run numbering of modified objects
+    /// (tekla_run_numbering); false = only warn when numbering is out of date.</summary>
+    public bool Renumber { get; set; } = true;
 }
 
 public sealed class JoinPartsSpec

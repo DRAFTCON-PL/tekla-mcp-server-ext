@@ -268,13 +268,15 @@ public static class ModelDetailingTools
         [Description("Set true to commit. Default false = preview.")] bool apply = false,
         [Description(ToolHelpers.ExpectedModelPathDescription)] string? expectedModelPath = null,
         [Description("After the move/copy, update (Modify) every connection/detail/component attached to the moved " +
-                     "parts and the copies so they follow the new geometry. Default true.")] bool updateComponents = true)
+                     "parts and the copies so they follow the new geometry. Default true.")] bool updateComponents = true,
+        [Description("After the move/copy (and component update), run numbering of modified objects with the current " +
+                     "settings (as tekla_run_numbering). false = only warn when numbering is out of date. Default true.")] bool renumber = true)
     {
         var list = ToolHelpers.ParseList(guids).Take(200).ToList();
         if (list.Count == 0) throw new McpException("guids is required.");
         return ToolHelpers.Write(model, expectedModelPath, () => model.TransformObjects(new TransformSpec
         {
-            Guids = list, Dx = dx, Dy = dy, Dz = dz, Copy = copy, Copies = copies, UpdateComponents = updateComponents,
+            Guids = list, Dx = dx, Dy = dy, Dz = dz, Copy = copy, Copies = copies, UpdateComponents = updateComponents, Renumber = renumber,
         }, apply));
     }
 
@@ -290,11 +292,13 @@ public static class ModelDetailingTools
         [Description("Use the objects selected in Tekla.")] bool useSelection = false,
         [Description("Max components updated (default 2000, max 5000).")] int limit = 2000,
         [Description("Set true to commit. Default false = preview.")] bool apply = false,
-        [Description(ToolHelpers.ExpectedModelPathDescription)] string? expectedModelPath = null)
+        [Description(ToolHelpers.ExpectedModelPathDescription)] string? expectedModelPath = null,
+        [Description("After the update, run numbering of modified objects with the current settings (as " +
+                     "tekla_run_numbering). false = only warn when numbering is out of date. Default true.")] bool renumber = true)
     {
         var list = ToolHelpers.ParseList(guids).Take(5000).ToList();
         if (list.Count == 0 && !useSelection) throw new McpException("Give guids or useSelection=true.");
-        return ToolHelpers.Write(model, expectedModelPath, () => model.RefreshComponents(list, useSelection, limit, apply));
+        return ToolHelpers.Write(model, expectedModelPath, () => model.RefreshComponents(list, useSelection, limit, apply, renumber));
     }
 
     [McpServerTool(Name = "tekla_join_parts", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
