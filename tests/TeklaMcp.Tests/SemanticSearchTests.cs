@@ -41,6 +41,16 @@ public class SemanticSearchTests : IDisposable
     }
 
     [Fact]
+    public void Internal_types_and_language_weight()
+    {
+        Assert.True(Corpora.IsInternalType("Tekla.Structures.ModelInternal.dotGrCloud_t"));
+        Assert.True(Corpora.IsInternalType("Tekla.Structures.Model.dotGrLine_t"));
+        Assert.False(Corpora.IsInternalType("Tekla.Structures.Model.BoltArray"));
+        Assert.Equal(3.0, HybridIndex.VectorWeight("wstawić śruby"));
+        Assert.Equal(1.0, HybridIndex.VectorWeight("select objects in model"));
+    }
+
+    [Fact]
     public void Unigram_tokenizer_segments_with_viterbi()
     {
         var path = Path.Combine(_dir, "tokenizer.json");

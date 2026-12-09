@@ -20,7 +20,7 @@ public static class Corpora
         foreach (var file in Directory.EnumerateFiles(directory, "*.md").OrderBy(f => f, StringComparer.Ordinal))
         {
             var type = Path.GetFileNameWithoutExtension(file);
-            if (type.Equals("INDEX", StringComparison.OrdinalIgnoreCase)) continue;
+            if (type.Equals("INDEX", StringComparison.OrdinalIgnoreCase) || IsInternalType(type)) continue;
             var shortName = type.Substring(type.LastIndexOf('.') + 1);
             string[] lines;
             try { lines = File.ReadAllLines(file); } catch { continue; }
@@ -64,6 +64,17 @@ public static class Corpora
             });
         }
         return docs;
+    }
+
+    /// <summary>
+    /// Internal/interop types (…Internal…, dotXxx_t structs) are not meant for scripts and only add
+    /// noise to meaning-based ranking; the keyword search still finds them.
+    /// </summary>
+    public static bool IsInternalType(string fullName)
+    {
+        if (fullName.IndexOf("Internal", StringComparison.Ordinal) >= 0) return true;
+        var shortName = fullName.Substring(fullName.LastIndexOf('.') + 1);
+        return shortName.StartsWith("dot", StringComparison.Ordinal) && shortName.EndsWith("_t", StringComparison.Ordinal);
     }
 
     private static string Singular(string section) =>

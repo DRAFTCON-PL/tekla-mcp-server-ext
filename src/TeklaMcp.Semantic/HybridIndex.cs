@@ -119,7 +119,7 @@ public sealed class HybridIndex
             {
                 if (!hits.TryGetValue(top[r].Doc, out var hit))
                     hits[top[r].Doc] = hit = new SearchHit { Document = Documents[top[r].Doc] };
-                hit.Score += 1.0 / (Rrf + r + 1);
+                hit.Score += VectorWeight(query) / (Rrf + r + 1);
                 hit.SemanticRank = r + 1;
             }
         }
@@ -129,6 +129,19 @@ public sealed class HybridIndex
             foreach (var (doc, score) in keyword) hits[doc].Score = score;
         }
         return hits.Values.OrderByDescending(h => h.Score).Take(Math.Max(1, limit)).ToList();
+    }
+
+    /// <summary>
+    /// Keywords match English identifiers; for a question in another language (Polish diacritics or
+    /// common Polish function words) the vector ranking is trusted three times more.
+    /// </summary>
+    public static double VectorWeight(string query)
+    {
+        var q = (query ?? "").ToLowerInvariant();
+        if (q.Any(c => c > 127 && char.IsLetter(c))) return 3.0;
+        var words = q.Split(new[] { ' ', ',', '?', '.' }, StringSplitOptions.RemoveEmptyEntries);
+        var polish = new HashSet<string> { "jak", "jest", "sie", "oraz", "dla", "ktory", "ktora", "obiekty", "obiektu", "modelu", "zestawu", "zespolu", "na", "do", "w", "z" };
+        return words.Count(w => polish.Contains(w)) >= 1 ? 3.0 : 1.0;
     }
 
     private static string Hash(string text)
