@@ -140,7 +140,7 @@ public sealed class HybridIndex
         var q = (query ?? "").ToLowerInvariant();
         if (q.Any(c => c > 127 && char.IsLetter(c))) return 3.0;
         var words = q.Split(new[] { ' ', ',', '?', '.' }, StringSplitOptions.RemoveEmptyEntries);
-        var polish = new HashSet<string> { "jak", "jest", "sie", "oraz", "dla", "ktory", "ktora", "obiekty", "obiektu", "modelu", "zestawu", "zespolu", "na", "do", "w", "z" };
+        var polish = new HashSet<string> { "jak", "jest", "sie", "oraz", "dla", "ktory", "ktora", "obiekty", "obiektu", "modelu", "zestawu", "zespolu", "na", "w", "z" };
         return words.Count(w => polish.Contains(w)) >= 1 ? 3.0 : 1.0;
     }
 
