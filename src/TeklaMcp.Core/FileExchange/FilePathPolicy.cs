@@ -157,7 +157,52 @@ public sealed class FilePathPolicy
     /// </summary>
     public static string StatusSidecarPath(string exportPath) => exportPath + ".status.json";
 
-    private bool TryResolve(string? path, out string fullPath, out string error)
+    /// <summary>Extensions of files written by Tekla's own exporters (IFC, reports, filters, PSet lists).</summary>
+    public static readonly IReadOnlyList<string> ExportExtensions =
+        new[] { ".ifc", ".ifczip", ".xsr", ".txt", ".csv", ".xml", ".html", ".htm", ".xls", ".xlsx", ".json", ".jsonl" };
+
+    /// <summary>
+    /// Validate an output FILE of a Tekla exporter (same rules as <see cref="TryResolveForWrite"/>,
+    /// with <paramref name="extensions"/> instead of the data-file whitelist) and create its directory.
+    /// </summary>
+    public bool TryResolveExportFile(string? path, IReadOnlyList<string> extensions, out string fullPath, out string error)
+    {
+        if (!TryResolve(path, out fullPath, out error, extensions)) return false;
+        try
+        {
+            var directory = Path.GetDirectoryName(fullPath);
+            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory!);
+        }
+        catch (Exception ex)
+        {
+            error = $"Cannot create the directory for '{fullPath}': {ex.Message}";
+            fullPath = "";
+            return false;
+        }
+        return true;
+    }
+
+    /// <summary>Validate an output DIRECTORY (NC files) under the roots and create it.</summary>
+    public bool TryResolveExportDirectory(string? path, out string fullPath, out string error)
+    {
+        fullPath = "";
+        var probe = string.IsNullOrWhiteSpace(path) ? path : Path.Combine(path!.Trim(), "probe.txt");
+        if (!TryResolve(probe, out var probeFull, out error, new[] { ".txt" })) return false;
+        fullPath = Path.GetDirectoryName(probeFull) ?? "";
+        try { Directory.CreateDirectory(fullPath); }
+        catch (Exception ex)
+        {
+            error = $"Cannot create the directory '{fullPath}': {ex.Message}";
+            fullPath = "";
+            return false;
+        }
+        return true;
+    }
+
+    private bool TryResolve(string? path, out string fullPath, out string error) =>
+        TryResolve(path, out fullPath, out error, AllowedExtensions);
+
+    private bool TryResolve(string? path, out string fullPath, out string error, IReadOnlyList<string> allowedExtensions)
     {
         fullPath = "";
         error = "";
@@ -225,10 +270,10 @@ public sealed class FilePathPolicy
 
         var extension = Path.GetExtension(canonical);
         if (string.IsNullOrEmpty(extension) ||
-            !AllowedExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+            !allowedExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
         {
             error = $"Extension '{extension}' is not allowed. Use one of: " +
-                    string.Join(", ", AllowedExtensions) + ".";
+                    string.Join(", ", allowedExtensions) + ".";
             return false;
         }
 

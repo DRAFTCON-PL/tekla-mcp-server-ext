@@ -496,4 +496,95 @@ public interface ITeklaModelService
         bool allowMutations = false,
         int timeoutSeconds = 60,
         bool compileOnly = false);
+
+    // -- Model operations (clash check, exports, catalog validation, detailing, phases, -------
+    //    temporary visualization, macros, filters, comparison, drawing content checks)
+
+    /// <summary>
+    /// Run Tekla's clash check (ClashCheckHandler.RunClashCheckWithOptions) on the given objects
+    /// (selected in the UI first), the current selection, or the whole model, and collect the
+    /// clashes from the ClashDetected/ClashCheckDone events until done or
+    /// <see cref="ClashCheckRequest.TimeoutSeconds"/>. Changes the UI selection when GUIDs are given.
+    /// </summary>
+    ClashCheckResult RunClashCheck(ClashCheckRequest request);
+
+    /// <summary>
+    /// Export model data with Tekla's own exporters: IFC4 (Operation.CreateIFC4ExportFrom*), NC/DSTV
+    /// (CreateNCFilesFrom*) or a report template (CreateReportFrom*). Scope = GUIDs (selected in the
+    /// UI first), the current selection, or all. Preview unless <see cref="ModelExportRequest.Apply"/>.
+    /// The output path is validated against the file-exchange roots.
+    /// </summary>
+    ModelExportResult ExportModelData(ModelExportRequest request);
+
+    /// <summary>
+    /// Check profile and material names against the catalogs of the open model: library profiles
+    /// (exact, then case-insensitive), parametric profile prefixes (e.g. PL, D, RHS — dimensions are
+    /// not validated) and materials. Unknown names get close catalog suggestions. Read-only.
+    /// </summary>
+    CatalogCheckResult ValidateCatalogNames(IReadOnlyList<string> profiles, IReadOnlyList<string> materials);
+
+    /// <summary>Insert bolt groups (BoltArray). Preview unless <paramref name="apply"/>.</summary>
+    WriteResult CreateBoltGroups(IReadOnlyList<BoltGroupSpec> specs, bool apply);
+
+    /// <summary>Insert welds between part pairs. Preview unless <paramref name="apply"/>.</summary>
+    WriteResult CreateWelds(IReadOnlyList<WeldSpec> specs, bool apply);
+
+    /// <summary>Fittings (plane end cuts) and part cuts (BooleanPart with another part as body).</summary>
+    WriteResult CreateCuts(IReadOnlyList<CutSpec> specs, bool apply);
+
+    /// <summary>Move or copy objects by a global vector (Operation.MoveObject / CopyObject).</summary>
+    WriteResult TransformObjects(TransformSpec spec, bool apply);
+
+    /// <summary>Combine two beams (Operation.Combine) or make a bent plate of two plates (CreateBentPlateByParts).</summary>
+    WriteResult JoinParts(IReadOnlyList<JoinPartsSpec> specs, bool apply);
+
+    /// <summary>Phases of the open model (Model.GetPhases).</summary>
+    PhaseListResult GetPhases();
+
+    /// <summary>Create a phase (Phase.Insert). Preview unless <paramref name="apply"/>.</summary>
+    WriteResult CreatePhase(int number, string name, string? comment, bool apply);
+
+    /// <summary>Assign objects to an existing phase (ModelObject.SetPhase). Preview unless <paramref name="apply"/>.</summary>
+    WriteResult SetObjectsPhase(IReadOnlyList<string> guids, int phaseNumber, bool apply);
+
+    /// <summary>Add parts (or sub-assemblies) to the assembly of <paramref name="mainGuid"/> (Assembly.Add).</summary>
+    WriteResult AttachToAssembly(string mainGuid, IReadOnlyList<string> guids, bool asSubAssemblies, bool apply);
+
+    /// <summary>
+    /// Temporary, UI-only visualization in the model views: color / hide / transparent / show_only /
+    /// zoom / draw (temporary text and lines) / clear. Nothing is written to the model.
+    /// </summary>
+    VisualizationResult Visualize(VisualizationRequest request);
+
+    /// <summary>Macros (.cs) in the XS_MACRO_DIRECTORY folders (modeling, drawings).</summary>
+    MacroListResult ListMacros();
+
+    /// <summary>Run a macro by file name (Operation.RunMacro). Preview unless <paramref name="apply"/>.</summary>
+    WriteResult RunMacro(string name, bool apply);
+
+    /// <summary>Selection (.SObjGrp) and view (.VObjGrp) filters in the model's attributes folder.</summary>
+    FilterOperationResult ListFilters();
+
+    /// <summary>Write a selection or view filter file (Tekla.Structures.Filtering). Preview unless <paramref name="apply"/>.</summary>
+    FilterOperationResult CreateFilter(FilterSpec spec, bool apply);
+
+    /// <summary>
+    /// Use a filter: 'select' selects the matching objects in the UI (ModelObjectSelector.GetObjectsByFilterName),
+    /// 'count' only counts them, 'apply_view' sets it as the view filter of the open view(s) named
+    /// <paramref name="viewName"/> (all visible views when null).
+    /// </summary>
+    FilterOperationResult UseFilter(string filterName, string action, string? viewName);
+
+    /// <summary>
+    /// What drives numbering for each object: report properties, all UDAs, and attached details
+    /// (cuts, fittings, welds, bolts, surface treatments, reinforcement) as text — the input of
+    /// <see cref="ObjectComparison"/>.
+    /// </summary>
+    IReadOnlyList<ObjectSignature> GetObjectSignatures(IReadOnlyList<string> guids);
+
+    /// <summary>
+    /// Content checks of the OPEN drawing: parts shown in a view without a part mark, and part marks
+    /// / texts whose bounding boxes overlap. Read-only.
+    /// </summary>
+    DrawingContentCheckResult CheckDrawingContent(int? viewId, int maxIssues);
 }
