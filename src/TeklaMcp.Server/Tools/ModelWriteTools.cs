@@ -37,9 +37,10 @@ public static class ModelWriteTools
         [Description("Depth: MIDDLE, FRONT, BEHIND. Empty = default/matched.")] string? depth = null,
         [Description("Depth offset (mm).")] double? depthOffset = null,
         [Description("Copy the complete Position from this existing part GUID, then apply explicit overrides.")] string? matchPositionGuid = null,
+        [Description("Skip the profile/material catalog check (default false: unknown names are refused with suggestions).")] bool skipCatalogCheck = false,
         [Description("Set true to commit. Default false = preview.")] bool apply = false,
         [Description(ToolHelpers.ExpectedModelPathDescription)] string? expectedModelPath = null)
-        => ToolHelpers.Write(model, expectedModelPath, () => model.CreateParts(new[]
+        => ToolHelpers.Write(model, expectedModelPath, () => ToolHelpers.CreateChecked(model, skipCatalogCheck, new[]
         {
             new PartSpec
             {
@@ -60,12 +61,13 @@ public static class ModelWriteTools
     public static WriteResult CreateBeams(
         ITeklaModelService model,
         [Description("Beam specifications (maximum 200).")] IReadOnlyList<PartSpec> beams,
+        [Description("Skip the profile/material catalog check (default false: unknown names are refused with suggestions).")] bool skipCatalogCheck = false,
         [Description("Set true to commit the whole batch. Default false = preview.")] bool apply = false,
         [Description(ToolHelpers.ExpectedModelPathDescription)] string? expectedModelPath = null)
     {
         var specs = (beams ?? new List<PartSpec>()).Take(200).ToList();
         foreach (var spec in specs) spec.Kind = "beam";
-        var result = ToolHelpers.Write(model, expectedModelPath, () => model.CreateParts(specs, apply));
+        var result = ToolHelpers.Write(model, expectedModelPath, () => ToolHelpers.CreateChecked(model, skipCatalogCheck, specs, apply));
         if (beams != null && beams.Count > 200)
             result.Message = "Batch capped at 200 of " + beams.Count + " beam specs.";
         return result;
@@ -83,9 +85,10 @@ public static class ModelWriteTools
         [Description("Material grade. Empty = default.")] string material = "",
         [Description("Tekla class. Empty = default.")] string @class = "",
         [Description("Object name. Empty = 'COLUMN'.")] string name = "COLUMN",
+        [Description("Skip the profile/material catalog check (default false: unknown names are refused with suggestions).")] bool skipCatalogCheck = false,
         [Description("Set true to commit. Default false = preview.")] bool apply = false,
         [Description(ToolHelpers.ExpectedModelPathDescription)] string? expectedModelPath = null)
-        => ToolHelpers.Write(model, expectedModelPath, () => model.CreateParts(new[]
+        => ToolHelpers.Write(model, expectedModelPath, () => ToolHelpers.CreateChecked(model, skipCatalogCheck, new[]
         {
             new PartSpec
             {
@@ -106,9 +109,10 @@ public static class ModelWriteTools
         [Description("Material grade. Empty = default.")] string material = "",
         [Description("Tekla class. Empty = default.")] string @class = "",
         [Description("Object name. Empty = default.")] string name = "",
+        [Description("Skip the profile/material catalog check (default false: unknown names are refused with suggestions).")] bool skipCatalogCheck = false,
         [Description("Set true to commit. Default false = preview.")] bool apply = false,
         [Description(ToolHelpers.ExpectedModelPathDescription)] string? expectedModelPath = null)
-        => ToolHelpers.Write(model, expectedModelPath, () => model.CreateParts(new[]
+        => ToolHelpers.Write(model, expectedModelPath, () => ToolHelpers.CreateChecked(model, skipCatalogCheck, new[]
         {
             new PartSpec
             {

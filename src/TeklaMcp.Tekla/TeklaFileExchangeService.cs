@@ -168,6 +168,10 @@ public sealed partial class TeklaModelService
             if (part.GetReportProperty("ASSEMBLY_POS", ref assemblyPos) && assemblyPos.Length > 0)
                 record.AssemblyPos = assemblyPos;
 
+            var partPos = "";
+            if (part.GetReportProperty("PART_POS", ref partPos) && partPos.Length > 0)
+                record.PartPos = partPos;
+
             double weight = 0;
             if (part.GetReportProperty("WEIGHT", ref weight)) record.WeightKg = Math.Round(weight, 2);
 

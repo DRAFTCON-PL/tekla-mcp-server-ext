@@ -219,6 +219,63 @@ internal static class ToolHelpers
         return result;
     }
 
+    /// <summary>Exports by Tekla's own exporters (IFC, NC, reports): target + read-only refusal + unknown escalation.</summary>
+    public static ModelExportResult Write(
+        ITeklaModelService model, string? expectedModelPath, Func<ModelExportResult> write)
+    {
+        var target = ResolveTarget(model, expectedModelPath);
+        var result = write();
+        result.Target = target;
+        ThrowIfUnknown(result.Outcome, result.Operation, result);
+        if (result.Applied && result.Outcome == WriteOutcome.NotWritten)
+            throw new ModelContextProtocol.McpException(
+                "apply=true failed: nothing was exported (operation '" + result.Operation + "'). " + Summarize(result.Errors, result.Message));
+        return result;
+    }
+
+    /// <summary>Filter files and view filters.</summary>
+    public static FilterOperationResult Write(
+        ITeklaModelService model, string? expectedModelPath, Func<FilterOperationResult> write)
+    {
+        var target = ResolveTarget(model, expectedModelPath);
+        var result = write();
+        result.Target = target;
+        ThrowIfUnknown(result.Outcome, result.Operation, result);
+        if (result.Applied && result.Outcome == WriteOutcome.NotWritten)
+            throw new ModelContextProtocol.McpException(
+                "apply=true failed (operation '" + result.Operation + "'). " + Summarize(result.Errors, result.Message));
+        return result;
+    }
+
+    /// <summary>CreateParts behind the catalog gate (<see cref="RequireCatalogNames"/>).</summary>
+    public static WriteResult CreateChecked(ITeklaModelService model, bool skipCatalogCheck, IReadOnlyList<PartSpec> specs, bool apply)
+    {
+        RequireCatalogNames(model, specs, skipCatalogCheck);
+        return model.CreateParts(specs, apply);
+    }
+
+    /// <summary>
+    /// Refuses a create whose profile or material is not in the catalogs of the open model (Tekla
+    /// would insert a default profile or fail silently). Unknown names come back with suggestions.
+    /// </summary>
+    public static void RequireCatalogNames(ITeklaModelService model, IEnumerable<PartSpec> specs, bool skip)
+    {
+        if (skip) return;
+        var list = specs.ToList();
+        var profiles = list.Select(s => s.Profile ?? "").Where(p => p.Trim().Length > 0).Distinct().ToList();
+        var materials = list.Select(s => s.Material ?? "").Where(m => m.Trim().Length > 0).Distinct().ToList();
+        if (profiles.Count == 0 && materials.Count == 0) return;
+        var check = model.ValidateCatalogNames(profiles, materials);
+        if (check.ProfilesInCatalog == 0 && check.MaterialsInCatalog == 0) return; // catalogs unreadable: do not block
+        var missing = check.Items.Where(i => !i.Found).ToList();
+        if (missing.Count == 0) return;
+        throw new ModelContextProtocol.McpException(
+            "Refused before writing: not in the catalogs of the open model — " +
+            string.Join("; ", missing.Select(i => i.Kind + " '" + i.Name + "'" +
+                (i.Suggestions.Count > 0 ? " (did you mean: " + string.Join(", ", i.Suggestions) + "?)" : ""))) +
+            ". Fix the name (tekla_validate_catalog / tekla_list_catalog), or pass skipCatalogCheck=true if it is right.");
+    }
+
     /// <summary>
     /// Escalates a TOTAL apply-failure into a protocol-level tool error (isError=true).
     /// Field feedback: apply=true answering with createdCount=0 + a populated errors[] as a

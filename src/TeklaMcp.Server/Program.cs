@@ -210,8 +210,16 @@ builder.Services
     .WithSelectedTools(servedTools)
     // Pass the real exception text to the agent instead of the SDK's bare
     // "An error occurred invoking '<tool>'." (see ToolErrorFilter).
-    .WithRequestFilters(filters => filters.AddCallToolFilter(
-        next => TeklaMcp.Server.ToolErrorFilter.Create(next, connectionDiagnoser)));
+    .WithRequestFilters(filters =>
+    {
+        filters.AddCallToolFilter(next => TeklaMcp.Server.ToolErrorFilter.Create(next, connectionDiagnoser));
+        // Opt-in JSONL audit of every call (TEKLA_MCP_CALL_LOG), outermost so errors are logged too.
+        var callLog = TeklaMcp.Server.CallLogFilter.ResolvePath();
+        if (callLog is not null)
+            filters.AddCallToolFilter(next => TeklaMcp.Server.CallLogFilter.Create(next, callLog));
+    })
+    // Ready-made workflows (MCP prompts).
+    .WithPrompts(new[] { typeof(TeklaMcp.Server.Prompts.TeklaPrompts) });
 
 var app = builder.Build();
 // End with the MCP client and never hang in shutdown (orphaned servers, see ShutdownGuard).

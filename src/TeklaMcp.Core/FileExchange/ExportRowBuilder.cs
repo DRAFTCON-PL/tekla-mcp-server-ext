@@ -22,6 +22,8 @@ public sealed class PartExportRecord
     public string Profile { get; set; } = "";
     public string Material { get; set; } = "";
     public string? AssemblyPos { get; set; }
+    /// <summary>PART_POS report property (part mark), when asked for.</summary>
+    public string? PartPos { get; set; }
     public string? Finish { get; set; }
     public double? LengthMm { get; set; }
     public double? WeightKg { get; set; }
@@ -59,6 +61,7 @@ public sealed class PartExportRecord
         Profile = "";
         Material = "";
         AssemblyPos = null;
+        PartPos = null;
         Finish = null;
         LengthMm = null;
         WeightKg = null;
@@ -128,6 +131,7 @@ public static class ExportRowBuilder
                 case ExportFieldKind.Profile: row.Add(field.Name, RowValue.Text(record.Profile)); break;
                 case ExportFieldKind.Material: row.Add(field.Name, RowValue.Text(record.Material)); break;
                 case ExportFieldKind.AssemblyPos: row.Add(field.Name, RowValue.Text(record.AssemblyPos)); break;
+                case ExportFieldKind.PartPos: row.Add(field.Name, RowValue.Text(record.PartPos)); break;
                 case ExportFieldKind.Finish: row.Add(field.Name, RowValue.Text(record.Finish)); break;
                 case ExportFieldKind.LengthMm: row.Add(field.Name, RowValue.Number(record.LengthMm, 1)); break;
                 case ExportFieldKind.WeightKg: row.Add(field.Name, RowValue.Number(record.WeightKg, 2)); break;

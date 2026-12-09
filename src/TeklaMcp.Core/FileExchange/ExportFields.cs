@@ -15,6 +15,7 @@ public enum ExportFieldKind
     Profile,
     Material,
     AssemblyPos,
+    PartPos,
     LengthMm,
     WeightKg,
     Finish,
@@ -66,6 +67,7 @@ public sealed class ExportFieldSet
                          .ToList();
         NeedsReportProperties = fields.Any(f =>
             f.Kind == ExportFieldKind.AssemblyPos ||
+            f.Kind == ExportFieldKind.PartPos ||
             f.Kind == ExportFieldKind.LengthMm ||
             f.Kind == ExportFieldKind.WeightKg);
         NeedsSolid = fields.Any(f => f.Kind == ExportFieldKind.SolidAabb);
@@ -110,6 +112,7 @@ public static class ExportFields
             ["profile"] = ExportFieldKind.Profile,
             ["material"] = ExportFieldKind.Material,
             ["assemblyPos"] = ExportFieldKind.AssemblyPos,
+            ["partPos"] = ExportFieldKind.PartPos,
             ["lengthMm"] = ExportFieldKind.LengthMm,
             ["weightKg"] = ExportFieldKind.WeightKg,
             ["finish"] = ExportFieldKind.Finish,
@@ -124,7 +127,7 @@ public static class ExportFields
     /// <summary>Canonical spelling of every non-UDA field, for error messages and docs.</summary>
     public static IReadOnlyList<string> AllFieldNames { get; } = new[]
     {
-        "guid", "id", "type", "name", "class", "profile", "material", "assemblyPos",
+        "guid", "id", "type", "name", "class", "profile", "material", "assemblyPos", "partPos",
         "lengthMm", "weightKg", "finish", "solidAabb", "startPoint", "endPoint",
         "contourPoints", "coordSystem", "cog",
     };

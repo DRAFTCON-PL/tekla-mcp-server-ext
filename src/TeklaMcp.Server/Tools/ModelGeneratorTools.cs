@@ -32,6 +32,7 @@ public static class ModelGeneratorTools
         [Description("Material grade. Empty = default.")] string material = "",
         [Description("Tekla class. Empty = default.")] string @class = "",
         [Description("Object name. Empty = default.")] string name = "",
+        [Description("Skip the profile/material catalog check (default false: unknown names are refused with suggestions).")] bool skipCatalogCheck = false,
         [Description("Set true to commit. Default false = preview.")] bool apply = false,
         [Description(ToolHelpers.ExpectedModelPathDescription)] string? expectedModelPath = null)
     {
@@ -44,7 +45,7 @@ public static class ModelGeneratorTools
                 Message = $"Could not resolve grids. {a.Message} {b.Message}".Trim(),
             };
 
-        return ToolHelpers.Write(model, expectedModelPath, () => model.CreateParts(new[]
+        return ToolHelpers.Write(model, expectedModelPath, () => ToolHelpers.CreateChecked(model, skipCatalogCheck, new[]
         {
             new PartSpec
             {
@@ -69,6 +70,7 @@ public static class ModelGeneratorTools
         [Description("Material grade. Empty = default.")] string material = "",
         [Description("Tekla class. Empty = default.")] string @class = "",
         [Description("Object name. Empty = 'COLUMN'.")] string name = "COLUMN",
+        [Description("Skip the profile/material catalog check (default false: unknown names are refused with suggestions).")] bool skipCatalogCheck = false,
         [Description("Set true to commit. Default false = preview.")] bool apply = false,
         [Description(ToolHelpers.ExpectedModelPathDescription)] string? expectedModelPath = null)
     {
@@ -84,7 +86,7 @@ public static class ModelGeneratorTools
                     End = new Point3D(x, y, topZ),
                     Profile = profile, Material = material, Class = @class, Name = name,
                 });
-        return ToolHelpers.Write(model, expectedModelPath, () => model.CreateParts(specs, apply));
+        return ToolHelpers.Write(model, expectedModelPath, () => ToolHelpers.CreateChecked(model, skipCatalogCheck, specs, apply));
     }
 
     [McpServerTool(Name = "tekla_generate_frame", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]

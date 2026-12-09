@@ -562,4 +562,39 @@ public static class SnapshotAnalysis
                          (refs.Count < references.Rows.Count ? " " + (references.Rows.Count - refs.Count) + " reference row(s) had no box." : "");
         return (result, matches);
     }
+
+    /// <summary>
+    /// Write matches as JSONL keyed by "guid" — the input format of tekla_set_udas_from_file.
+    /// Returns the number of lines written.
+    /// </summary>
+    public static int WriteMatches(string path, IEnumerable<ReferenceMatch> matches)
+    {
+        var dir = System.IO.Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+        var n = 0;
+        var sb = new System.Text.StringBuilder(256);
+        using (var w = new StreamWriter(path, false, new System.Text.UTF8Encoding(false)))
+        {
+            foreach (var m in matches)
+            {
+                if (m.Values.Count == 0) continue;
+                sb.Clear();
+                sb.Append('{');
+                JsonText.AppendString(sb, "guid");
+                sb.Append(':');
+                JsonText.AppendString(sb, m.PartGuid);
+                foreach (var kv in m.Values)
+                {
+                    sb.Append(',');
+                    JsonText.AppendString(sb, kv.Key);
+                    sb.Append(':');
+                    JsonText.AppendString(sb, kv.Value);
+                }
+                sb.Append('}');
+                w.WriteLine(sb.ToString());
+                n++;
+            }
+        }
+        return n;
+    }
 }
