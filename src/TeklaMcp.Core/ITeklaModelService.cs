@@ -566,6 +566,9 @@ public interface ITeklaModelService
     /// <summary>Run a macro by file name (Operation.RunMacro). Preview unless <paramref name="apply"/>.</summary>
     WriteResult RunMacro(string name, bool apply);
 
+    /// <summary>Run model numbering (modified objects, current settings) via the Akit command; preview unless <paramref name="apply"/>.</summary>
+    WriteResult RunNumbering(bool apply);
+
     /// <summary>Selection (.SObjGrp) and view (.VObjGrp) filters in the model's attributes folder.</summary>
     FilterOperationResult ListFilters();
 

@@ -333,6 +333,14 @@ public sealed partial class MockTeklaModelService
         return result;
     }
 
+    public WriteResult RunNumbering(bool apply)
+    {
+        var result = new WriteResult { Operation = "run_numbering", Applied = apply, Backend = BackendName, PlannedCount = 1 };
+        result.Message = apply ? "Mock: numbering not executed." : "Mock: would run numbering of modified objects.";
+        if (apply) result.ModifiedCount = 1;
+        return result;
+    }
+
     // -- Filters --------------------------------------------------------------------------
 
     public FilterOperationResult ListFilters() => new FilterOperationResult

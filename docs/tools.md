@@ -3,7 +3,7 @@
 Every tool of Tekla MCP Server, grouped by area. Overview and quick start: [README](../README.md);
 installation and configuration: [setup.md](setup.md).
 
-All tools use the `tekla_` prefix. The current build exposes **154 tools** in total, including
+All tools use the `tekla_` prefix. The current build exposes **155 tools** in total, including
 **54 drawing-specific tools**, plus eight MCP prompts.
 
 Every tool declares MCP **tool annotations**, so clients such as Claude Desktop or Codex can
@@ -210,6 +210,7 @@ first and refuse unknown names with suggestions; `skipCatalogCheck=true` turns t
 | `tekla_list_filters` / `tekla_create_filter` / `tekla_count_by_filter` / `tekla_use_filter` | Selection (`.SObjGrp`) and view (`.VObjGrp`) filters: list, write from rules, count, select or apply to a view. |
 | `tekla_visualize_objects` | Temporary colors, hide, transparency, show only, zoom, temporary texts/lines; `clear` undoes. UI only. |
 | `tekla_list_macros` / `tekla_run_macro` | List and run Tekla macros (a macro cannot be previewed — get the user's go-ahead). |
+| `tekla_run_numbering` | Run numbering of modified objects (Akit `acmd_partnumbers_all` via a macro in `%LOCALAPPDATA%\TeklaMcp\macros`; Tekla 2022 API has no numbering call). Reports up-to-date before/after. |
 | `tekla_compare_objects` | Read-only: what differs between 2–20 objects (properties, UDAs, cuts/welds/bolts). |
 | `tekla_check_drawing_content` | Read-only: in the active drawing, parts without a mark and overlapping marks/texts. |
 | `tekla_select_model_objects_from_drawings` | Select in the model what one or more drawings show. |

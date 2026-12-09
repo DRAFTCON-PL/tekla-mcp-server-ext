@@ -405,6 +405,19 @@ public static class ModelMacroTools
         [Description("Set true to run. Default false = preview.")] bool apply = false,
         [Description(ToolHelpers.ExpectedModelPathDescription)] string? expectedModelPath = null)
         => ToolHelpers.Write(model, expectedModelPath, () => model.RunMacro(name, apply));
+
+    [McpServerTool(Name = "tekla_run_numbering", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description(
+        "Run model numbering (Numbering > Number modified objects, with the current numbering settings). The Tekla 2022 " +
+        "Open API has no numbering call, so this runs the Akit command 'acmd_partnumbers_all' through a small macro " +
+        "written to %LOCALAPPDATA%\\TeklaMcp\\macros (never into the Tekla installation). Preview shows whether numbering " +
+        "is up to date; apply=true runs it and reports IsNumberingUpToDateAll before/after. Changes part and assembly " +
+        "positions. Preview unless apply=true.")]
+    public static WriteResult RunNumbering(
+        ITeklaModelService model,
+        [Description("Set true to run numbering. Default false = preview.")] bool apply = false,
+        [Description(ToolHelpers.ExpectedModelPathDescription)] string? expectedModelPath = null)
+        => ToolHelpers.Write(model, expectedModelPath, () => model.RunNumbering(apply));
 }
 
 /// <summary>Selection and view filters (.SObjGrp / .VObjGrp).</summary>

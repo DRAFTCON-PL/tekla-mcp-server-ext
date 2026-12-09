@@ -1,7 +1,7 @@
 # Instalacja (Tekla 2022) — wersja rozszerzona
 
 Rozszerzona wersja serwera [tempalg1n/tekla-mcp-server](https://github.com/tempalg1n/tekla-mcp-server)
-v0.9.1: 154 narzędzia MCP, 8 promptów, log wywołań, lokalne wyszukiwanie semantyczne (RAG).
+v0.9.1: 155 narzędzi MCP, 8 promptów, log wywołań, lokalne wyszukiwanie semantyczne (RAG).
 Budowana i testowana na **Tekla Structures 2022** (.NET Framework 4.8). Pełny opis po angielsku:
 [README](../README.md#install-this-fork-tekla-2022-from-source).
 
@@ -47,7 +47,7 @@ Budowana i testowana na **Tekla Structures 2022** (.NET Framework 4.8). Pełny o
    - `TEKLA_MCP_CALL_LOG=1` — log wywołań w `%LOCALAPPDATA%\TeklaMcp\logs\calls.jsonl`.
 6. Pełny restart klienta (ikona w zasobniku → Quit, ponowne uruchomienie).
 7. Weryfikacja: otworzyć model w Tekli 2022, poprosić asystenta o `tekla_get_connection_info`
-   → `connected: true`, nazwa modelu, brak `assemblyLoadProblems`; 154 narzędzia (64 w trybie read-only).
+   → `connected: true`, nazwa modelu, brak `assemblyLoadProblems`; 155 narzędzi (64 w trybie read-only).
 
 Aktualizacja: `git pull`, budowanie, zamknięcie klienta, nadpisanie folderu `net48`, uruchomienie klienta
 (działający serwer blokuje swoje DLL).

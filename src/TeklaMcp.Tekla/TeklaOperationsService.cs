@@ -1273,6 +1273,71 @@ public sealed partial class TeklaModelService
         return Stamp(result, progress);
     }
 
+    // -- Numbering ----------------------------------------------------------------------------
+
+    // Tekla 2022 Open API has no numbering call; the only route is the Akit command that Tekla's own
+    // macro CleanUpNumberingBeforeCreatingDrawings.cs uses ("acmd_partnumbers_all", current numbering
+    // settings). The macro file is written under %LOCALAPPDATA%\TeklaMcp\macros, never into the Tekla
+    // installation folder, and is run through Operation.RunMacro with a path relative to the macro folder.
+    private const string NumberingMacroName = "TeklaMcp_RunNumbering.cs";
+    private const string NumberingMacroBody =
+        "namespace Tekla.Technology.Akit.UserScript\r\n{\r\n    public class Script\r\n    {\r\n" +
+        "        public static void Run(Tekla.Technology.Akit.IScript akit)\r\n        {\r\n" +
+        "            akit.Callback(\"acmd_partnumbers_all\", \"\", \"main_frame\");\r\n" +
+        "        }\r\n    }\r\n}\r\n";
+
+    public WriteResult RunNumbering(bool apply)
+    {
+        GetConnectedModel();
+        var result = new WriteResult { Operation = "run_numbering", Applied = apply, Backend = BackendName };
+        var progress = new WriteProgress();
+        bool? before = null;
+        try { before = TSMO.Operation.IsNumberingUpToDateAll(); } catch { }
+        result.PlannedCount = 1;
+        result.Message = "Numbering up to date before: " + (before?.ToString() ?? "unknown") +
+                         ". Runs Akit 'acmd_partnumbers_all' (Numbering > Number modified objects, current numbering settings).";
+        if (!apply) return Stamp(result, progress);
+
+        var macroDirs = ListMacros().Directories;
+        if (macroDirs.Count == 0) { result.Errors.Add("XS_MACRO_DIRECTORY has no existing folder; cannot run a macro."); return Stamp(result, progress); }
+        try
+        {
+            if (TSMO.Operation.IsMacroRunning())
+            {
+                result.Errors.Add("Another macro is still running in Tekla; try again when it ends.");
+                return Stamp(result, progress);
+            }
+            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TeklaMcp", "macros", "modeling");
+            Directory.CreateDirectory(folder);
+            var file = Path.Combine(folder, NumberingMacroName);
+            File.WriteAllText(file, NumberingMacroBody);
+            var baseUri = new Uri(Path.Combine(macroDirs[0], "modeling") + Path.DirectorySeparatorChar);
+            var relUri = baseUri.MakeRelativeUri(new Uri(file));
+            var relative = relUri.IsAbsoluteUri ? file : Uri.UnescapeDataString(relUri.ToString()).Replace('/', '\\');
+
+            progress.BeginWrite();
+            if (!TSMO.Operation.RunMacro(relative)) { result.Errors.Add("Operation.RunMacro returned false (" + relative + ")."); return Stamp(result, progress); }
+            var deadline = DateTime.UtcNow.AddSeconds(180);
+            Thread.Sleep(500);
+            while (TSMO.Operation.IsMacroRunning() && DateTime.UtcNow < deadline) Thread.Sleep(300);
+            if (TSMO.Operation.IsMacroRunning())
+            {
+                result.Message += " Still running after 180 s; check tekla_get_numbering_status later.";
+                progress.Complete();
+                return Stamp(result, progress);
+            }
+            bool? after = null;
+            try { after = TSMO.Operation.IsNumberingUpToDateAll(); } catch { }
+            result.ModifiedCount = 1;
+            result.Message = "Numbering up to date before: " + (before?.ToString() ?? "unknown") + ", after: " + (after?.ToString() ?? "unknown") + ". Macro: " + file;
+            if (after != true)
+                result.Message += " WARNING: numbering is still not up to date after the command. Tekla may have shown a dialog (numbering warnings) or the command differs in this version; run Numbering manually and report it.";
+            progress.Complete();
+        }
+        catch (Exception ex) { progress.Fail(ex); result.Errors.Add(ErrorText.Flatten(ex)); }
+        return Stamp(result, progress);
+    }
+
     // -- Filters ------------------------------------------------------------------------------
 
     private static string AttributesFolder(TSM.Model model) => Path.Combine(model.GetInfo().ModelPath ?? "", "attributes");
