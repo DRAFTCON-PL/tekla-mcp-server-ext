@@ -256,6 +256,28 @@ public sealed partial class TeklaModelService
         }
         var selected = scope != null || request.UseSelection;
 
+        // Checks Tekla does not explain when it just returns false: a template name that is not in
+        // any template folder, and NC on an un-numbered model.
+        List<string>? knownTemplates = null;
+        if (kind == "report")
+        {
+            knownTemplates = FindReportTemplates(model);
+            if (knownTemplates.Count > 0 &&
+                !knownTemplates.Any(t => string.Equals(t, request.ReportTemplate.Trim(), StringComparison.OrdinalIgnoreCase)))
+                result.Warnings.Add("Template '" + request.ReportTemplate + "' was not found in the template folders. " +
+                                    SuggestTemplates(knownTemplates, request.ReportTemplate));
+        }
+        else if (kind == "nc")
+        {
+            try
+            {
+                if (!TSMO.Operation.IsNumberingUpToDateAll())
+                    result.Warnings.Add("Model numbering is not up to date: Tekla creates no NC files for parts " +
+                                        "with outdated numbers. Run numbering in Tekla first (tekla_get_numbering_status).");
+            }
+            catch { /* status only */ }
+        }
+
         if (!request.Apply)
         {
             result.Outcome = WriteOutcome.Planned;
@@ -287,7 +309,8 @@ public sealed partial class TeklaModelService
                     done = selected
                         ? TSMO.Operation.CreateReportFromSelected(request.ReportTemplate, full, request.Title1 ?? "", request.Title2 ?? "", request.Title3 ?? "")
                         : TSMO.Operation.CreateReportFromAll(request.ReportTemplate, full, request.Title1 ?? "", request.Title2 ?? "", request.Title3 ?? "");
-                    if (!done) result.Errors.Add("Tekla returned false: check the template name '" + request.ReportTemplate + "'.");
+                    if (!done) result.Errors.Add("Tekla returned false: check the template name '" + request.ReportTemplate + "'." +
+                                                 (knownTemplates != null && knownTemplates.Count > 0 ? " " + SuggestTemplates(knownTemplates, request.ReportTemplate) : ""));
                     break;
             }
             CollectOutputs(kind, full, before, result);
@@ -841,7 +864,29 @@ public sealed partial class TeklaModelService
                 Operation = "attach", Applied = apply, Backend = BackendName, Outcome = WriteOutcome.NotWritten,
                 Message = "mainGuid must be a part or an assembly. " + string.Join(" ", errors),
             };
-        return RunWrites(asSubAssemblies ? "attach_subassemblies" : "attach_parts", guids, apply,
+        // Parts already in the target assembly would only make Assembly.Add fail (or do nothing):
+        // leave them out and say so.
+        var already = new List<string>();
+        if (!asSubAssemblies)
+        {
+            foreach (var guid in guids)
+            {
+                var errs = new List<string>();
+                var part = SelectByGuids(model, new[] { guid }, errs).FirstOrDefault() as TSM.Part;
+                var own = part?.GetAssembly();
+                if (own != null && own.Identifier.ID == target.Identifier.ID) already.Add(guid);
+            }
+        }
+        var todo = guids.Where(g => !already.Contains(g)).ToList();
+        var alreadyNote = already.Count == 0 ? null
+            : already.Count + " object(s) already belong to the target assembly and were left out: " + string.Join(", ", already) + ".";
+        if (todo.Count == 0)
+            return new WriteResult
+            {
+                Operation = asSubAssemblies ? "attach_subassemblies" : "attach_parts", Applied = apply,
+                Backend = BackendName, Outcome = WriteOutcome.NotWritten, Message = alreadyNote,
+            };
+        var attachResult = RunWrites(asSubAssemblies ? "attach_subassemblies" : "attach_parts", todo, apply,
             (m, guid, result) =>
             {
                 var errs = new List<string>();
@@ -873,6 +918,9 @@ public sealed partial class TeklaModelService
                 var mo = SelectByGuids(m, new[] { guid }, errs).FirstOrDefault();
                 return mo == null ? null : MapBasic(mo) ?? new ModelObjectInfo { Guid = guid, Type = mo.GetType().Name };
             });
+        if (alreadyNote != null)
+            attachResult.Message = string.IsNullOrEmpty(attachResult.Message) ? alreadyNote : attachResult.Message + " " + alreadyNote;
+        return attachResult;
     }
 
     // -- Temporary visualization --------------------------------------------------------------
@@ -994,6 +1042,43 @@ public sealed partial class TeklaModelService
         });
     }
 
+    /// <summary>Report template names (.rpt, without extension) in the model folder and the
+    /// XS_TEMPLATE_DIRECTORY / XS_TEMPLATE_DIRECTORY_SYSTEM / XS_PROJECT / XS_FIRM folders.</summary>
+    private static List<string> FindReportTemplates(TSM.Model model)
+    {
+        var dirs = new List<string>();
+        var modelFolder = TryGetModelFolder(model);
+        if (!string.IsNullOrEmpty(modelFolder)) dirs.Add(modelFolder!);
+        foreach (var option in new[] { "XS_TEMPLATE_DIRECTORY", "XS_TEMPLATE_DIRECTORY_SYSTEM", "XS_PROJECT", "XS_FIRM" })
+        {
+            var raw = "";
+            try { TS.TeklaStructuresSettings.GetAdvancedOption(option, ref raw); } catch { continue; }
+            dirs.AddRange((raw ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Select(d => d.Trim()));
+        }
+        var names = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var dir in dirs)
+        {
+            try
+            {
+                if (!Directory.Exists(dir)) continue;
+                foreach (var file in Directory.GetFiles(dir, "*.rpt"))
+                    names.Add(Path.GetFileNameWithoutExtension(file));
+            }
+            catch { /* unreadable folder */ }
+        }
+        return names.ToList();
+    }
+
+    private static string SuggestTemplates(List<string> templates, string wanted)
+    {
+        var key = (wanted ?? "").Trim().ToLowerInvariant().Replace("_", "").Replace(" ", "");
+        var close = templates
+            .Where(t => key.Length >= 3 && (t.ToLowerInvariant().Replace("_", "").Replace(" ", "").Contains(key.Substring(0, Math.Min(key.Length, 5)))))
+            .Take(10).ToList();
+        var list = close.Count > 0 ? close : templates.Take(20).ToList();
+        return (close.Count > 0 ? "Similar: " : "Available (first 20 of " + templates.Count + "): ") + string.Join(", ", list) + ".";
+    }
+
     // -- Macros -----------------------------------------------------------------------------
 
     public MacroListResult ListMacros()
@@ -1002,9 +1087,11 @@ public sealed partial class TeklaModelService
         var result = new MacroListResult { Backend = BackendName };
         var raw = "";
         TS.TeklaStructuresSettings.GetAdvancedOption("XS_MACRO_DIRECTORY", ref raw);
-        foreach (var dir in (raw ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Select(d => d.Trim()))
+        foreach (var entry in (raw ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Select(d => d.Trim()))
         {
-            if (!Directory.Exists(dir)) continue;
+            string dir;
+            try { dir = Path.GetFullPath(entry).TrimEnd('\\', '/'); } catch { dir = entry; }
+            if (!Directory.Exists(dir) || result.Directories.Contains(dir, StringComparer.OrdinalIgnoreCase)) continue;
             result.Directories.Add(dir);
             foreach (var kind in new[] { "modeling", "drawings" })
             {

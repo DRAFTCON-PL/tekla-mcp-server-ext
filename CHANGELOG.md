@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+
+## Unreleased (DRAFTCON fork, live test on Tekla 2022)
+
+- `tekla_create_report`: the preview warns when the template is not in any template folder (model,
+  XS_TEMPLATE_DIRECTORY(_SYSTEM), XS_PROJECT, XS_FIRM) and lists similar or available templates;
+  a failed export lists them too.
+- `tekla_export_nc_files`: the preview warns when model numbering is not up to date.
+- `tekla_attach_to_assembly`: parts already in the target assembly are left out and named.
+- `tekla_list_macros`: folder paths normalized (no doubled backslashes, no duplicates).
+
 ## [Unreleased]
 
 33 tools added (153 in total, 64 read-only, 54 for drawings) and eight MCP prompts. Everything
