@@ -1496,7 +1496,18 @@ public sealed partial class TeklaModelService
 
             result.PartsChecked += parts.Count;
             result.AnnotationsChecked += boxes.Count;
-            foreach (var part in parts)
+            if (parts.Count > 0 && marked.Count == 0)
+            {
+                // A view with parts and not one part mark has marks switched off on purpose
+                // (3D, schematic, GA overview): one finding for the view, not one per part.
+                AddIssue(result, maxIssues, new DrawingContentIssue
+                {
+                    Kind = "view_without_part_marks", ViewId = id, ViewName = viewName,
+                    Detail = parts.Count + " part(s) shown and no part marks in this view — marks are probably " +
+                             "switched off for it (3D/schematic view). Check it with viewId if it should have marks.",
+                });
+            }
+            else foreach (var part in parts)
             {
                 var modelId = part.ModelIdentifier.ID;
                 if (marked.Contains(modelId)) continue;
