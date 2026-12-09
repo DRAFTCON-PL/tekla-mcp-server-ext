@@ -709,7 +709,8 @@ public sealed partial class TeklaModelService
     {
         var copies = spec.Copy ? Math.Max(1, Math.Min(spec.Copies, 100)) : 1;
         var items = spec.Guids.ToList();
-        return RunWrites(spec.Copy ? "copy" : "move", items, apply,
+        var touched = new List<TSM.ModelObject>();
+        var transformResult = RunWrites(spec.Copy ? "copy" : "move", items, apply,
             (model, guid, result) =>
             {
                 var errors = new List<string>();
@@ -719,6 +720,7 @@ public sealed partial class TeklaModelService
                 {
                     if (!TSMO.Operation.MoveObject(mo, new TSG.Vector(spec.Dx, spec.Dy, spec.Dz)))
                     { result.Errors.Add("MoveObject refused " + guid + "."); return (false, null); }
+                    touched.Add(mo);
                     result.ModifiedCount++;
                     return (true, null);
                 }
@@ -728,6 +730,7 @@ public sealed partial class TeklaModelService
                     var copy = TSMO.Operation.CopyObject(mo, new TSG.Vector(spec.Dx * k, spec.Dy * k, spec.Dz * k));
                     if (copy == null) { result.Errors.Add("CopyObject refused " + guid + " (copy " + k + ")."); break; }
                     result.CreatedCount++;
+                    touched.Add(copy);
                     var g = GuidOf(copy);
                     if (g.Length > 0 && k < copies) result.CreatedGuids.Add(g);
                     last = copy;
@@ -739,7 +742,110 @@ public sealed partial class TeklaModelService
                 var mo = SelectByGuids(model, new[] { guid }, errors).FirstOrDefault();
                 return mo == null ? null : MapBasic(mo) ?? new ModelObjectInfo { Guid = guid, Type = mo.GetType().Name };
             });
+        if (!spec.UpdateComponents) return transformResult;
+        if (!apply)
+        {
+            var model = GetConnectedModel();
+            var errs = new List<string>();
+            var objects = SelectByGuids(model, items, errs);
+            var count = CollectComponents(objects).Count;
+            if (count > 0)
+                transformResult.Message = AppendNote(transformResult.Message,
+                    count + " component(s) attached to these objects will be updated (Modify) after the move/copy.");
+            return transformResult;
+        }
+        if (touched.Count > 0)
+        {
+            var (ok, failed, notes) = ModifyComponents(GetConnectedModel(), CollectComponents(touched));
+            transformResult.Message = AppendNote(transformResult.Message,
+                "Components updated: " + ok + (failed > 0 ? ", failed: " + failed + " (" + string.Join("; ", notes.Take(10)) + ")" : "") + ".");
+            if (failed > 0) transformResult.Errors.AddRange(notes.Take(20));
+        }
+        return transformResult;
     }
+
+    public WriteResult RefreshComponents(IReadOnlyList<string> guids, bool useSelection, int limit, bool apply)
+    {
+        var model = GetConnectedModel();
+        var result = new WriteResult { Operation = "refresh_components", Applied = apply, Backend = BackendName };
+        var errors = new List<string>();
+        var objects = guids.Count > 0 ? SelectByGuids(model, guids, errors)
+            : useSelection ? CurrentUiSelection() : new List<TSM.ModelObject>();
+        result.Errors.AddRange(errors);
+        if (objects.Count == 0)
+        {
+            result.Outcome = WriteOutcome.NotWritten;
+            result.Message = guids.Count > 0 ? "None of the GUIDs exist." : "Give guids or useSelection=true (nothing selected).";
+            return result;
+        }
+        var components = CollectComponents(objects).Take(Math.Max(1, Math.Min(limit, 5000))).ToList();
+        result.PlannedCount = components.Count;
+        foreach (var c in components.Take(50))
+            result.ComponentPreview.Add(new ComponentInfo { Guid = GuidOf(c), Id = c.Identifier.ID, Name = c.Name, Number = c.Number, Type = c.GetType().Name });
+        if (!apply)
+        {
+            result.Outcome = WriteOutcome.Planned;
+            result.Message = components.Count + " component(s) attached to " + objects.Count + " object(s) would be updated (Modify).";
+            return result;
+        }
+        var (ok, failed, notes) = ModifyComponents(model, components);
+        result.ModifiedCount = ok;
+        result.Errors.AddRange(notes.Take(50));
+        result.Outcome = failed == 0 ? WriteOutcome.Committed : ok > 0 ? WriteOutcome.Partial : WriteOutcome.NotWritten;
+        result.Message = "Components updated: " + ok + (failed > 0 ? ", failed: " + failed : "") + ".";
+        return result;
+    }
+
+    /// <summary>Components (connections, details, components) attached to parts; assemblies
+    /// contribute their main and secondary parts. De-duplicated by ID.</summary>
+    private static List<TSM.BaseComponent> CollectComponents(IEnumerable<TSM.ModelObject> objects)
+    {
+        var parts = new List<TSM.Part>();
+        foreach (var mo in objects)
+        {
+            if (mo is TSM.Part p) parts.Add(p);
+            else if (mo is TSM.Assembly a)
+            {
+                if (a.GetMainPart() is TSM.Part main) parts.Add(main);
+                foreach (var s in a.GetSecondaries()) if (s is TSM.Part sp) parts.Add(sp);
+            }
+        }
+        var seen = new HashSet<int>();
+        var list = new List<TSM.BaseComponent>();
+        foreach (var mo in objects)
+            if (mo is TSM.BaseComponent bc && seen.Add(bc.Identifier.ID)) list.Add(bc);
+        foreach (var part in parts)
+        {
+            try
+            {
+                var e = part.GetComponents();
+                while (e.MoveNext())
+                    if (e.Current is TSM.BaseComponent c && seen.Add(c.Identifier.ID)) list.Add(c);
+            }
+            catch { /* part without components */ }
+        }
+        return list;
+    }
+
+    private static (int Ok, int Failed, List<string> Notes) ModifyComponents(TSM.Model model, List<TSM.BaseComponent> components)
+    {
+        int ok = 0, failed = 0;
+        var notes = new List<string>();
+        foreach (var c in components)
+        {
+            try
+            {
+                if (c.Select() && c.Modify()) ok++;
+                else { failed++; notes.Add(c.Name + " " + GuidOf(c) + ": Modify refused"); }
+            }
+            catch (Exception ex) { failed++; notes.Add(c.Name + " " + GuidOf(c) + ": " + ErrorText.Flatten(ex)); }
+        }
+        if (ok > 0) model.CommitChanges();
+        return (ok, failed, notes);
+    }
+
+    private static string AppendNote(string? message, string note) =>
+        string.IsNullOrEmpty(message) ? note : message + " " + note;
 
     public WriteResult JoinParts(IReadOnlyList<JoinPartsSpec> specs, bool apply) =>
         RunWrites("join_parts", specs, apply,

@@ -266,14 +266,35 @@ public static class ModelDetailingTools
         [Description("Copy instead of move.")] bool copy = false,
         [Description("Number of copies (copy only), default 1.")] int copies = 1,
         [Description("Set true to commit. Default false = preview.")] bool apply = false,
-        [Description(ToolHelpers.ExpectedModelPathDescription)] string? expectedModelPath = null)
+        [Description(ToolHelpers.ExpectedModelPathDescription)] string? expectedModelPath = null,
+        [Description("After the move/copy, update (Modify) every connection/detail/component attached to the moved " +
+                     "parts and the copies so they follow the new geometry. Default true.")] bool updateComponents = true)
     {
         var list = ToolHelpers.ParseList(guids).Take(200).ToList();
         if (list.Count == 0) throw new McpException("guids is required.");
         return ToolHelpers.Write(model, expectedModelPath, () => model.TransformObjects(new TransformSpec
         {
-            Guids = list, Dx = dx, Dy = dy, Dz = dz, Copy = copy, Copies = copies,
+            Guids = list, Dx = dx, Dy = dy, Dz = dz, Copy = copy, Copies = copies, UpdateComponents = updateComponents,
         }, apply));
+    }
+
+    [McpServerTool(Name = "tekla_refresh_components", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description(
+        "Update (Modify, i.e. re-run) every connection, detail and component attached to the given parts/assemblies " +
+        "(or to component GUIDs directly), or to the Tekla selection — the API equivalent of opening each component " +
+        "and pressing Modify. Use it after parts were moved, resized or edited and their components did not follow. " +
+        "Returns updated/failed counts. Preview (list of components) unless apply=true.")]
+    public static WriteResult RefreshComponents(
+        ITeklaModelService model,
+        [Description("Comma-separated GUIDs of parts, assemblies or components. Empty = useSelection.")] string? guids = null,
+        [Description("Use the objects selected in Tekla.")] bool useSelection = false,
+        [Description("Max components updated (default 2000, max 5000).")] int limit = 2000,
+        [Description("Set true to commit. Default false = preview.")] bool apply = false,
+        [Description(ToolHelpers.ExpectedModelPathDescription)] string? expectedModelPath = null)
+    {
+        var list = ToolHelpers.ParseList(guids).Take(5000).ToList();
+        if (list.Count == 0 && !useSelection) throw new McpException("Give guids or useSelection=true.");
+        return ToolHelpers.Write(model, expectedModelPath, () => model.RefreshComponents(list, useSelection, limit, apply));
     }
 
     [McpServerTool(Name = "tekla_join_parts", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]

@@ -3,11 +3,11 @@
 Every tool of Tekla MCP Server, grouped by area. Overview and quick start: [README](../README.md);
 installation and configuration: [setup.md](setup.md).
 
-All tools use the `tekla_` prefix. The current build exposes **153 tools** in total, including
+All tools use the `tekla_` prefix. The current build exposes **154 tools** in total, including
 **54 drawing-specific tools**, plus eight MCP prompts.
 
 Every tool declares MCP **tool annotations**, so clients such as Claude Desktop or Codex can
-approve reads without asking and ask before writes: 64 tools are `readOnlyHint=true`; the other 89
+approve reads without asking and ask before writes: 64 tools are `readOnlyHint=true`; the other 90
 also say whether they are `destructiveHint` (can modify or delete what is there) and
 `idempotentHint`. The hints describe what a tool can do with `apply=true`, not its preview
 default. Selection (`tekla_select_objects`, `tekla_select_drawing_objects`), `tekla_capture_view`
@@ -202,7 +202,8 @@ first and refuse unknown names with suggestions; `skipCatalogCheck=true` turns t
 | `tekla_create_bolt_groups` | Bolt arrays between parts (standard, size, pitches, gauges, site/workshop). |
 | `tekla_create_welds` | Welds between part pairs (type and size above/below, around, shop). |
 | `tekla_create_cuts` | Fittings (plane end cuts) and part cuts (BooleanPart, optional cutter delete). |
-| `tekla_move_objects` | Move or copy (N copies) by a global vector. |
+| `tekla_move_objects` | Move or copy (N copies) by a global vector; then updates (Modify) the components attached to the moved parts and the copies (`updateComponents`, default true). |
+| `tekla_refresh_components` | Update (Modify) every connection/detail/component attached to given parts, assemblies or the selection — instead of clicking each component. Preview lists them. |
 | `tekla_join_parts` | Combine two beams; create a bent plate from two plates. |
 | `tekla_attach_to_assembly` | Add loose parts or sub-assemblies to an assembly. |
 | `tekla_list_phases` / `tekla_create_phase` / `tekla_set_phase` | Phases: list, create, assign objects. |

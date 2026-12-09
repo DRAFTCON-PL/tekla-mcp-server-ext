@@ -182,6 +182,21 @@ public sealed partial class MockTeklaModelService
         return result;
     }
 
+    public WriteResult RefreshComponents(IReadOnlyList<string> guids, bool useSelection, int limit, bool apply)
+    {
+        var result = new WriteResult { Operation = "refresh_components", Applied = apply, Backend = BackendName };
+        foreach (var guid in guids)
+        {
+            var obj = GetObjectByGuid(guid);
+            if (obj == null) { result.Errors.Add("Not found: " + guid); continue; }
+            result.PlannedCount++;
+            if (result.Preview.Count < 20) result.Preview.Add(obj);
+        }
+        result.Outcome = apply ? WriteOutcome.Committed : WriteOutcome.Planned;
+        result.Message = "Mock backend: the synthetic model has no components to refresh.";
+        return result;
+    }
+
     private static void Shift(ModelObjectInfo o, double dx, double dy, double dz)
     {
         o.StartX += dx; o.StartY += dy; o.StartZ += dz;

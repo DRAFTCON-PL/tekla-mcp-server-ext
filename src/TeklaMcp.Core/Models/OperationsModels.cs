@@ -237,6 +237,9 @@ public sealed class TransformSpec
     public bool Copy { get; set; }
     /// <summary>Number of copies (copy only), each shifted by the vector again.</summary>
     public int Copies { get; set; } = 1;
+    /// <summary>After the move/copy, Modify() every component (connection, detail, component)
+    /// attached to the moved parts and to the copies, so they follow the new geometry.</summary>
+    public bool UpdateComponents { get; set; } = true;
 }
 
 public sealed class JoinPartsSpec

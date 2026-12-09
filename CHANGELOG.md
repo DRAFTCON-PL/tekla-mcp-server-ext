@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tekla_list_macros`: folder paths normalized (no doubled backslashes, no duplicates).
 - `tekla_set_phase`: reads the phase back after SetPhase; Modify() only as a fallback (live Tekla 2022 reported success while the phase stayed unchanged), and an unchanged phase is an error.
 - `tekla_check_drawing_content`: a view that shows parts but has no part marks at all (3D/schematic GA views) is one `view_without_part_marks` finding instead of one `unmarked_part` per part (1454 on a live GA drawing).
+- `tekla_move_objects`: components attached to the moved parts and to the copies are updated (Modify) afterwards (`updateComponents`, default true); counts in the message.
+- New `tekla_refresh_components` (154 tools): update the components of given parts/assemblies/selection in one call.
 
 ## [Unreleased]
 

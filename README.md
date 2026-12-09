@@ -11,7 +11,7 @@ assistants read, analyze and — after a preview — edit the open model and its
 [![Release](https://img.shields.io/github/v/release/tempalg1n/tekla-mcp-server?color=1F5FA8)](https://github.com/tempalg1n/tekla-mcp-server/releases)
 [![CI](https://github.com/tempalg1n/tekla-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/tempalg1n/tekla-mcp-server/actions/workflows/ci.yml)
 [![Tekla Structures 2021–2026](https://img.shields.io/badge/Tekla%20Structures-2021%E2%80%932026-1F5FA8)](#supported-tekla-versions)
-[![Tools](https://img.shields.io/badge/MCP%20tools-153-555)](docs/tools.md)
+[![Tools](https://img.shields.io/badge/MCP%20tools-154-555)](docs/tools.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
 [Install this fork](#install-this-fork-tekla-2022-from-source) · [Quick start](#quick-start-windows) · [What it can do](#what-it-can-do) · [Safety](#safety) ·
@@ -34,7 +34,7 @@ assistants read, analyze and — after a preview — edit the open model and its
 
 ```mermaid
 flowchart LR
-    A["AI assistant<br/>Claude · Codex · Cursor"] -- "MCP over stdio" --> S["Tekla MCP Server<br/>153 tools"]
+    A["AI assistant<br/>Claude · Codex · Cursor"] -- "MCP over stdio" --> S["Tekla MCP Server<br/>154 tools"]
     S -- "Tekla Open API" --> T["Tekla Structures<br/>open model and drawings"]
 ```
 
@@ -121,7 +121,7 @@ only in what the assistant sends to its provider.
 
 7. **Verify:** open a model in Tekla 2022 and ask the assistant to call `tekla_get_connection_info`.
    It must report `connected: true`, the open model and no `assemblyLoadProblems`. The client should
-   list 153 tools (64 in read-only mode), including `tekla_find_orphans` and `tekla_convert_selection`.
+   list 154 tools (64 in read-only mode), including `tekla_find_orphans` and `tekla_convert_selection`.
 
 To update later: `git pull`, rebuild, quit the client, copy the new `net48` folder over the old one,
 start the client again (the running server locks its DLLs).
@@ -170,14 +170,14 @@ Requirements, troubleshooting and building from source: [docs/setup.md](docs/set
 
 ## Tools
 
-153 tools in seven toolsets. `TEKLA_MCP_TOOLSETS` can serve fewer of them, for clients that load
+154 tools in seven toolsets. `TEKLA_MCP_TOOLSETS` can serve fewer of them, for clients that load
 every tool description into the context. Every tool, filter and convention:
 **[docs/tools.md](docs/tools.md)**.
 
 | Toolset | Tools | What |
 |---|---:|---|
 | `core` | 5 | connection info, model summary, numbering status, `tekla_report_gap`, attribute-name search — always on |
-| `model` | 57 | queries, properties, geometry, grids, IFC references, assemblies, catalogs (with validation), UDAs, part/connection/component writes, bolts, welds, cuts, move/copy, combine, bent plates, phases, filters, clash check, generators, save/open |
+| `model` | 58 | queries, properties, geometry, grids, IFC references, assemblies, catalogs (with validation), UDAs, part/connection/component writes, bolts, welds, cuts, move/copy, combine, bent plates, phases, filters, clash check, generators, save/open |
 | `analytics` | 15 | count, sum and group weights, distinct values, attribute search, UDA discovery, QA checks, selection, object comparison, drawing content check, drawings → model selection, assemblies/main parts selection, orphan check |
 | `files` | 12 | bulk export of parts and IFC objects, UDA import from a file, IFC4 export with property sets, NC/DSTV, reports, snapshot summary/query/diff, nearby objects, numbering conflicts, IFC reference → UDA matching |
 | `drawings` | 54 | drawing list and checks, a picture of the open drawing, lifecycle and PDF, views, dimensions, marks, annotations *(experimental)* |

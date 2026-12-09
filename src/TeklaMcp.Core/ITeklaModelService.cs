@@ -535,6 +535,10 @@ public interface ITeklaModelService
     /// <summary>Move or copy objects by a global vector (Operation.MoveObject / CopyObject).</summary>
     WriteResult TransformObjects(TransformSpec spec, bool apply);
 
+    /// <summary>Modify() (re-run) the components attached to the given parts/assemblies, or to the
+    /// selection — the API equivalent of clicking each connection and pressing Modify.</summary>
+    WriteResult RefreshComponents(IReadOnlyList<string> guids, bool useSelection, int limit, bool apply);
+
     /// <summary>Combine two beams (Operation.Combine) or make a bent plate of two plates (CreateBentPlateByParts).</summary>
     WriteResult JoinParts(IReadOnlyList<JoinPartsSpec> specs, bool apply);
 
