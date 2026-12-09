@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-31 tools added (151 in total, 63 read-only, 54 for drawings) and eight MCP prompts. Everything
+33 tools added (153 in total, 64 read-only, 54 for drawings) and eight MCP prompts. Everything
 is written against the Tekla 2022 Open API (net48) and also compiles for 2021.
 
 ### Added
@@ -21,6 +21,7 @@ is written against the Tekla 2022 Open API (net48) and also compiles for 2021.
 - **Snapshots** — `tekla_summarize_snapshot`, `tekla_query_snapshot`, `tekla_diff_snapshots`, `tekla_find_nearby_objects`, `tekla_find_numbering_conflicts`, `tekla_match_reference_objects`; export field `partPos`.
 - **Inspection** — `tekla_compare_objects`, `tekla_check_drawing_content`, `tekla_select_model_objects_from_drawings`.
 - **Semantic search** — `tekla_search_attributes`; `tekla_search_api` gains `mode`. BM25 always; with `TEKLA_MCP_SEMANTIC=1` hybrid BM25 + local ONNX embeddings (multilingual-e5-small, not shipped). New project `TeklaMcp.Semantic`.
+- **Selection and orphans** — `tekla_convert_selection` (assemblies / main parts), `tekla_find_orphans` (loose parts inside other assemblies, rebars without or outside their host); `tekla_attach_to_assembly` re-hosts rebars; `tekla_run_clash_check` takes `filterName`; `tekla_create_report` can return the report text; `tekla_visualize_objects` gains `redraw`.
 - **MCP prompts** — eight workflow prompts.
 - **Call log** — `TEKLA_MCP_CALL_LOG` writes a JSONL audit of tool calls.
 

@@ -131,6 +131,8 @@ public sealed class ModelExportResult
     public int? ObjectCount { get; set; }
     /// <summary>Files found at the output after the call (size in bytes).</summary>
     public List<OutputFileInfo> Files { get; set; } = new List<OutputFileInfo>();
+    /// <summary>Report text when tekla_create_report was asked for it (returnContentChars).</summary>
+    public string? Content { get; set; }
     public List<string> Errors { get; set; } = new List<string>();
     public List<string> Warnings { get; set; } = new List<string>();
     public string? Message { get; set; }
@@ -393,6 +395,33 @@ public sealed class DrawingContentCheckResult
     public int AnnotationsChecked { get; set; }
     public Dictionary<string, int> CountsByKind { get; set; } = new Dictionary<string, int>();
     public List<DrawingContentIssue> Issues { get; set; } = new List<DrawingContentIssue>();
+    public bool Truncated { get; set; }
+    public string? Message { get; set; }
+}
+
+/// <summary>An object that probably belongs to another assembly / host part (tekla_find_orphans).</summary>
+public sealed class OrphanInfo
+{
+    public string Guid { get; set; } = "";
+    public string Type { get; set; } = "";
+    public string? Name { get; set; }
+    public string? Profile { get; set; }
+    /// <summary>rebar: current Father GUID (empty when none); loose part: its own assembly.</summary>
+    public string? CurrentHostGuid { get; set; }
+    public string? SuggestedHostGuid { get; set; }
+    public string? SuggestedHostName { get; set; }
+    /// <summary>Share of the object's box inside the suggested host's box (0..1).</summary>
+    public double Inside { get; set; }
+    public string Reason { get; set; } = "";
+}
+
+public sealed class OrphanCheckResult
+{
+    public string Backend { get; set; } = "";
+    public string Kind { get; set; } = "";
+    public int Scanned { get; set; }
+    public int Candidates { get; set; }
+    public List<OrphanInfo> Orphans { get; set; } = new List<OrphanInfo>();
     public bool Truncated { get; set; }
     public string? Message { get; set; }
 }

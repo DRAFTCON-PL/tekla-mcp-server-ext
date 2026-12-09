@@ -3,11 +3,11 @@
 Every tool of Tekla MCP Server, grouped by area. Overview and quick start: [README](../README.md);
 installation and configuration: [setup.md](setup.md).
 
-All tools use the `tekla_` prefix. The current build exposes **151 tools** in total, including
+All tools use the `tekla_` prefix. The current build exposes **153 tools** in total, including
 **54 drawing-specific tools**, plus eight MCP prompts.
 
 Every tool declares MCP **tool annotations**, so clients such as Claude Desktop or Codex can
-approve reads without asking and ask before writes: 63 tools are `readOnlyHint=true`; the other 88
+approve reads without asking and ask before writes: 64 tools are `readOnlyHint=true`; the other 89
 also say whether they are `destructiveHint` (can modify or delete what is there) and
 `idempotentHint`. The hints describe what a tool can do with `apply=true`, not its preview
 default. Selection (`tekla_select_objects`, `tekla_select_drawing_objects`), `tekla_capture_view`
@@ -194,11 +194,11 @@ first and refuse unknown names with suggestions; `skipCatalogCheck=true` turns t
 
 | Tool | Description |
 |---|---|
-| `tekla_run_clash_check` | Run Tekla's clash check and **return the clashes** (GUID pairs, type, overlap, names/profiles). Scope: GUIDs, selection or whole model; waits ≤ 55 s (`timedOut` = partial list). Changes the selection temporarily. |
+| `tekla_run_clash_check` | Run Tekla's clash check and **return the clashes** (GUID pairs, type, overlap, names/profiles). Scope: GUIDs, selection, a selection filter or whole model; waits ≤ 55 s (`timedOut` = partial list). Changes the selection temporarily. |
 | `tekla_validate_catalog` | Read-only: check profile (library and parametric prefix) and material names; up to 5 suggestions per unknown name. |
 | `tekla_export_ifc` | IFC4 export with Tekla's exporter (2022+) incl. **property set** definition files, view type, base point, layers, colors, object flags. Scope: GUIDs / selection / all. |
 | `tekla_export_nc_files` | NC (DSTV) files with a named NC setting. |
-| `tekla_create_report` | Report from a template (`.rpt`) to a file. |
+| `tekla_create_report` | Report from a template (`.rpt`) to a file; optionally returns its text. |
 | `tekla_create_bolt_groups` | Bolt arrays between parts (standard, size, pitches, gauges, site/workshop). |
 | `tekla_create_welds` | Welds between part pairs (type and size above/below, around, shop). |
 | `tekla_create_cuts` | Fittings (plane end cuts) and part cuts (BooleanPart, optional cutter delete). |
@@ -212,6 +212,8 @@ first and refuse unknown names with suggestions; `skipCatalogCheck=true` turns t
 | `tekla_compare_objects` | Read-only: what differs between 2–20 objects (properties, UDAs, cuts/welds/bolts). |
 | `tekla_check_drawing_content` | Read-only: in the active drawing, parts without a mark and overlapping marks/texts. |
 | `tekla_select_model_objects_from_drawings` | Select in the model what one or more drawings show. |
+| `tekla_convert_selection` | Turn the selection into its assemblies or main parts. |
+| `tekla_find_orphans` | Read-only: single-part assemblies inside another assembly's part, rebars without/outside their host; suggests the host for `tekla_attach_to_assembly` (which re-hosts rebars too). |
 
 Not available in the Tekla 2022 Open API and therefore not offered: DWG/DXF export of the model,
 exploding components.

@@ -587,4 +587,16 @@ public interface ITeklaModelService
     /// / texts whose bounding boxes overlap. Read-only.
     /// </summary>
     DrawingContentCheckResult CheckDrawingContent(int? viewId, int maxIssues);
+
+    /// <summary>
+    /// Replace the UI selection by the assemblies (mode=assemblies) or the main parts
+    /// (mode=main_parts) of the currently selected objects.
+    /// </summary>
+    SelectionResult ConvertSelection(string mode, int limit);
+
+    /// <summary>
+    /// Loose parts that sit inside another assembly's part (single-part assemblies, kind=parts) or
+    /// rebars without a host / outside their host (kind=rebars), with a suggested host.
+    /// </summary>
+    OrphanCheckResult FindOrphans(string kind, bool useSelection, double minInside, double toleranceMm, int maxScan, int maxResults);
 }

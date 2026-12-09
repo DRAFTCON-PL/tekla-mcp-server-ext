@@ -853,6 +853,16 @@ public sealed partial class TeklaModelService
                     var sub = mo is TSM.Assembly sa ? sa : (mo as TSM.Part)?.GetAssembly();
                     added = sub != null && target.Add(sub);
                 }
+                else if (mo is TSM.Reinforcement rebar)
+                {
+                    // Rebars are re-hosted: the host part becomes their Father.
+                    var hostPart = main as TSM.Part ?? target.GetMainPart() as TSM.Part;
+                    if (hostPart == null) { result.Errors.Add("No host part for rebar " + guid + "."); return (false, null); }
+                    rebar.Father = hostPart;
+                    if (!rebar.Modify()) { result.Errors.Add("Rebar.Modify refused " + guid + "."); return (false, null); }
+                    result.ModifiedCount++;
+                    return (true, null);
+                }
                 else added = mo is TSM.IAssemblable item && target.Add(item);
                 if (!added || !target.Modify()) { result.Errors.Add("Assembly.Add refused " + guid + "."); return (false, null); }
                 result.ModifiedCount++;
@@ -866,6 +876,19 @@ public sealed partial class TeklaModelService
     }
 
     // -- Temporary visualization --------------------------------------------------------------
+
+    private static int RedrawVisibleViews()
+    {
+        var n = 0;
+        try
+        {
+            var views = TSMUI.ViewHandler.GetVisibleViews();
+            while (views.MoveNext())
+                if (views.Current is TSMUI.View v && TSMUI.ViewHandler.RedrawView(v)) n++;
+        }
+        catch { /* UI not available */ }
+        return n;
+    }
 
     public VisualizationResult Visualize(VisualizationRequest request)
     {
@@ -920,11 +943,16 @@ public sealed partial class TeklaModelService
                     break;
                 case "clear":
                     result.Succeeded = TSMUI.ModelObjectVisualization.ClearAllTemporaryStates();
+                    RedrawVisibleViews();
                     result.AffectedObjects = 0;
-                    result.Message = "Temporary colors/visibility cleared. Temporary text/lines disappear on the next redraw.";
+                    result.Message = "Temporary colors/visibility cleared and views redrawn (temporary text/lines removed).";
+                    break;
+                case "redraw":
+                    result.AffectedObjects = RedrawVisibleViews();
+                    result.Succeeded = true;
                     break;
                 default:
-                    result.Message = "Unknown action '" + request.Action + "'. Use color, hide, transparent, show_only, zoom, draw or clear.";
+                    result.Message = "Unknown action '" + request.Action + "'. Use color, hide, transparent, show_only, zoom, draw, clear or redraw.";
                     return result;
             }
         }

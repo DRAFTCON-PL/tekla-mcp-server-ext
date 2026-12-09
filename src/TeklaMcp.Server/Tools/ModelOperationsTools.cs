@@ -27,6 +27,7 @@ public static class ModelCheckTools
         ITeklaModelService model,
         [Description("Comma-separated GUIDs to check. Empty = useSelection or whole model.")] string? guids = null,
         [Description("Check the objects currently selected in Tekla.")] bool useSelection = false,
+        [Description("Optional selection filter name (.SObjGrp, tekla_list_filters): check only the objects it matches.")] string? filterName = null,
         [Description("Check clashes between native parts (default true).")] bool betweenParts = true,
         [Description("Check clashes between reference models.")] bool betweenReferenceModels = false,
         [Description("Check objects inside reference models.")] bool insideReferenceModels = false,
@@ -35,6 +36,14 @@ public static class ModelCheckTools
         [Description("Max clash rows returned (all are counted). Default 300.")] int maxClashes = 300)
     {
         ServerMode.ThrowIfReadOnly("tekla_run_clash_check (it changes the Tekla UI selection)");
+        if (!string.IsNullOrWhiteSpace(filterName))
+        {
+            var selected = model.UseFilter(filterName!.Trim(), "select", null);
+            if (selected.MatchedObjects is int n && n == 0)
+                throw new McpException("Filter '" + filterName + "' matches no objects. " + selected.Message);
+            useSelection = true;
+            guids = null;
+        }
         return model.RunClashCheck(new ClashCheckRequest
         {
             Guids = ToolHelpers.ParseList(guids),
@@ -145,8 +154,8 @@ public static class ModelExportTools
     [Description(
         "Create a report from a Tekla report template (.rpt, e.g. 'Assembly_list', 'Material_list', 'Bolt_list') " +
         "with Operation.CreateReportFrom*. " + ScopeHelp + "The output file must lie under the file-exchange " +
-        "roots (.xsr, .txt, .csv, .xml, .html, .xls(x)). Read the file afterwards; reports can finish a moment after " +
-        "the call. Preview unless apply=true.")]
+        "roots (.xsr, .txt, .csv, .xml, .html, .xls(x)). returnContentChars>0 returns the report text in 'content' " +
+        "(waits ≤ 20 s for Tekla to finish the file). Preview unless apply=true.")]
     public static ModelExportResult CreateReport(
         ITeklaModelService model,
         [Description("Template name without .rpt.")] string template,
@@ -156,13 +165,45 @@ public static class ModelExportTools
         [Description("Title line 1.")] string? title1 = null,
         [Description("Title line 2.")] string? title2 = null,
         [Description("Title line 3.")] string? title3 = null,
+        [Description("After apply: wait for the file (≤ 20 s) and return its text, up to this many characters (0 = don't, max 60000).")] int returnContentChars = 0,
         [Description("Set true to create. Default false = preview.")] bool apply = false,
         [Description(ToolHelpers.ExpectedModelPathDescription)] string? expectedModelPath = null)
-        => ToolHelpers.Write(model, expectedModelPath, () => model.ExportModelData(new ModelExportRequest
+    {
+        var result = ToolHelpers.Write(model, expectedModelPath, () => model.ExportModelData(new ModelExportRequest
         {
             Kind = "report", Path = path, ReportTemplate = template, Title1 = title1, Title2 = title2, Title3 = title3,
             Guids = ToolHelpers.ParseList(guids), UseSelection = useSelection, Apply = apply,
         }));
+        if (apply && returnContentChars > 0)
+            result.Content = ReadReportText(result.Path, System.Math.Min(60000, returnContentChars), out _, out _);
+        return result;
+    }
+
+    private static string? ReadReportText(string path, int maxChars, out bool truncated, out string? note)
+    {
+        truncated = false;
+        note = null;
+        var deadline = System.DateTime.UtcNow.AddSeconds(20);
+        long lastSize = -1;
+        while (System.DateTime.UtcNow < deadline)
+        {
+            try
+            {
+                var info = new System.IO.FileInfo(path);
+                if (info.Exists && info.Length > 0 && info.Length == lastSize)
+                {
+                    var text = System.IO.File.ReadAllText(path, System.Text.Encoding.Default);
+                    truncated = text.Length > maxChars;
+                    return truncated ? text.Substring(0, maxChars) + "\n… (truncated; read the file for the rest)" : text;
+                }
+                lastSize = info.Exists ? info.Length : -1;
+            }
+            catch (System.IO.IOException) { /* still being written */ }
+            System.Threading.Thread.Sleep(500);
+        }
+        note = "Report file not ready within 20 s.";
+        return null;
+    }
 }
 
 /// <summary>
@@ -299,11 +340,11 @@ public static class ModelVisualizationTools
         "Temporary display in the Tekla model views — nothing is written to the model: action=color (red/green/blue " +
         "0..1), hide, transparent, show_only (hide everything else), zoom (fit views to the objects), draw (temporary " +
         "text/lines: graphics=[{kind:'text',point:{x,y,z},text:'A1'}, {kind:'line',point:…,endPoint:…}]), clear " +
-        "(undo colors/visibility). Scope: guids or useSelection. Use it to SHOW the user what you found (clashes, " +
+        "(undo colors/visibility and redraw), redraw (refresh the views). Scope: guids or useSelection. Use it to SHOW the user what you found (clashes, " +
         "unmarked parts, conflicts) and clear it afterwards.")]
     public static VisualizationResult Visualize(
         ITeklaModelService model,
-        [Description("color, hide, transparent, show_only, zoom, draw or clear.")] string action,
+        [Description("color, hide, transparent, show_only, zoom, draw, clear or redraw.")] string action,
         [Description("Comma-separated GUIDs.")] string? guids = null,
         [Description("Use the current Tekla selection.")] bool useSelection = false,
         [Description("Red 0..1 (color/draw).")] double red = 1,
@@ -397,4 +438,43 @@ public static class ModelFilterTools
         if (action != "select" && action != "apply_view") throw new McpException("action must be select or apply_view.");
         return model.UseFilter(filterName, action, viewName);
     }
+}
+
+/// <summary>Selection conversion and orphan detection.</summary>
+[McpServerToolType]
+[Toolset(ToolExposure.Analytics)]
+public static class ModelSelectionOpsTools
+{
+    [McpServerTool(Name = "tekla_convert_selection", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description(
+        "Replace the current Tekla selection by the ASSEMBLIES (mode=assemblies) or the MAIN PARTS (mode=main_parts) " +
+        "of the selected objects (rebars: via their host part). Typical before tekla_create_report, NC export or " +
+        "assembly drawings.")]
+    public static SelectionResult ConvertSelection(
+        ITeklaModelService model,
+        [Description("assemblies or main_parts.")] string mode = "assemblies",
+        [Description("Max objects selected (default 5000).")] int limit = 5000)
+    {
+        ServerMode.ThrowIfReadOnly("tekla_convert_selection (it replaces the Tekla selection)");
+        var m = (mode ?? "").Trim().ToLowerInvariant();
+        if (m != "assemblies" && m != "main_parts") throw new McpException("mode must be assemblies or main_parts.");
+        return model.ConvertSelection(m, System.Math.Max(1, System.Math.Min(20000, limit)));
+    }
+
+    [McpServerTool(Name = "tekla_find_orphans", ReadOnly = true, OpenWorld = false)]
+    [Description(
+        "Find objects that probably belong elsewhere. kind=parts: single-part assemblies (embeds, loose plates, anchors) " +
+        "whose box lies inside a part of ANOTHER assembly (≥ minInside of their box). kind=rebars: rebars with no host " +
+        "part or lying outside their host. Each hit suggests a host; fix with tekla_attach_to_assembly (preview first). " +
+        "Scans up to maxScan parts (box per part via GetSolid, ~1.5 ms each) — scope with useSelection on big models.")]
+    public static OrphanCheckResult FindOrphans(
+        ITeklaModelService model,
+        [Description("parts (default) or rebars.")] string kind = "parts",
+        [Description("Only check the objects selected in Tekla (hosts are still searched in the whole model).")] bool useSelection = false,
+        [Description("Minimum share of the box inside the host, 0..1 (default 0.9).")] double minInside = 0.9,
+        [Description("Box tolerance in mm (default 5).")] double toleranceMm = 5,
+        [Description("Max parts scanned (default 30000).")] int maxScan = 30000,
+        [Description("Max hits returned (default 200).")] int maxResults = 200)
+        => model.FindOrphans(kind, useSelection, System.Math.Max(0.05, System.Math.Min(1, minInside)), System.Math.Max(0, toleranceMm),
+            System.Math.Max(100, System.Math.Min(200000, maxScan)), System.Math.Max(1, System.Math.Min(2000, maxResults)));
 }
