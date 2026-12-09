@@ -227,7 +227,8 @@ public static class ModelScriptTools
         [Description("Search keywords (type and/or member name fragments), e.g. 'Beam profile'.")] string query,
         [Description("Max matching types to return (default 10, max 50).")] int limit = 10,
         [Description("auto (default: semantic ranking when TEKLA_MCP_SEMANTIC=1, else keyword), keyword, or semantic " +
-                     "(BM25 + embeddings; describe the goal in words, any language, e.g. 'wstawić śrubę między dwie blachy').")]
+                     "(BM25 + embeddings; describe the goal in words). The reference is English: translate the user's question " +
+                     "into English Tekla terms first, e.g. 'insert bolt group between two plates'.")]
         string mode = "auto")
     {
         var m = (mode ?? "auto").Trim().ToLowerInvariant();

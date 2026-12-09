@@ -28,7 +28,9 @@ public static class SemanticSearchTools
         "UDA definitions of the open environment (with their labels). Ask e.g. 'masa zestawu', 'assembly weight', " +
         "'data wydania rysunku', 'fire protection'. Then read values with tekla_get_properties / tekla_get_object_udas " +
         "or export them (tekla_export_parts_file fields 'attr:NAME' / 'uda:NAME'). kind: all (default), attribute, uda. " +
-        "Hybrid semantic search when TEKLA_MCP_SEMANTIC=1 and the model is installed, otherwise BM25 keywords.")]
+        "Hybrid semantic search when TEKLA_MCP_SEMANTIC=1 and the model is installed, otherwise BM25 keywords. " +
+        "Best results: translate the user's question into English Tekla terms first (e.g. 'masa zestawu' → " +
+        "'assembly weight'); Tekla's attribute names are English.")]
     public static AttributeNameSearchResult SearchAttributes(
         ITeklaModelService model,
         [Description("What you are looking for, in words (any language).")] string query,
