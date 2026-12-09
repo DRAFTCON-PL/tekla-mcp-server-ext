@@ -17,8 +17,6 @@ assistants read, analyze and — after a preview — edit the open model and its
 [Install this fork](#install-this-fork-tekla-2022-from-source) · [Quick start](#quick-start-windows) · [What it can do](#what-it-can-do) · [Safety](#safety) ·
 [Tools](#tools) · [Docs](#documentation)
 
-English · [Русский](README.ru.md)
-
 </div>
 
 > [!IMPORTANT]

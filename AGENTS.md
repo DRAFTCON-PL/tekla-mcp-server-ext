@@ -166,7 +166,7 @@ Tool files (`src/TeklaMcp.Server/Tools/`):
 5. Add the tool to its table in [docs/tools.md](docs/tools.md) and update every count: total and
    drawing-specific ("exposes **N tools**") and read-only/writer split in `docs/tools.md`, the
    `MCP tools` badge, the mermaid diagram and the toolset tables (`Tools` column) in
-   [README.md](README.md) and [README.ru.md](README.ru.md), the toolset table in
+   [README.md](README.md), the toolset table in
    [docs/setup.md](docs/setup.md), and the read-only count in all of them. The README is the
    short overview: it lists toolsets, not tools — keep per-tool detail in `docs/tools.md`.
 6. **Bump the smoke's tool count.** `tests/TeklaMcp.Smoke` asserts the EXACT number of registered

@@ -1123,7 +1123,7 @@ Recommended public release. Adds open-source documentation and project polish th
 - MIT [LICENSE](LICENSE)
 - [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/releasing.md](docs/releasing.md)
 - English [README.md](README.md) as the primary documentation
-- Russian [README.ru.md](README.ru.md) as a secondary translation
+- Russian README translation (removed in the DRAFTCON fork)
 - CI status badge in README
 
 ### Changed

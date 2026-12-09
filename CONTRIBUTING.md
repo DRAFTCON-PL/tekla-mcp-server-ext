@@ -61,7 +61,7 @@ can't locate it automatically, set `TEKLA_BIN_DIR` to the Tekla `bin` folder. Se
 
 ```
 tekla-mcp-server/
-├── README.md, README.ru.md  ← short overview (English, Russian)
+├── README.md  ← short overview
 ├── CHANGELOG.md
 ├── AGENTS.md              ← conventions for AI-assisted development
 ├── docs/
@@ -98,7 +98,7 @@ Follow the pattern documented in [AGENTS.md](AGENTS.md):
    partial file on each side; logic both backends share goes into Core with unit tests).
 3. Expose it as an MCP tool in `src/TeklaMcp.Server/Tools/`.
 4. Add the tool to [docs/tools.md](docs/tools.md) and update the tool counts there, in
-   [README.md](README.md) and [README.ru.md](README.ru.md) (badge, diagram, toolset table) and in
+   [README.md](README.md) (badge, diagram, toolset table) and in
    [docs/setup.md](docs/setup.md) (details in [AGENTS.md](AGENTS.md) §4).
 5. **Adding or removing a tool:** change the expected tool count passed to `tests/TeklaMcp.Smoke`
    in BOTH `.github/workflows/ci.yml` and `.github/workflows/release.yml`. The smoke asserts the
