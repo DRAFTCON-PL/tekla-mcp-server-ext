@@ -145,6 +145,8 @@ public static class SemanticSearchTools
                 {
                     if (string.IsNullOrEmpty(candidate)) continue;
                     folders.Add(Path.Combine(candidate!, "TplEd", "settings"));
+                    // Tekla 2022: <install>\bin\applications\Tekla\Tools\TplEd\settings (verified).
+                    folders.Add(Path.Combine(candidate!, "applications", "Tekla", "Tools", "TplEd", "settings"));
                     folders.Add(Path.Combine(candidate!, "nt", "TplEd", "settings"));
                 }
             }

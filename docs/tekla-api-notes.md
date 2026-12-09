@@ -943,5 +943,7 @@ model:
 * Filters are written with `Tekla.Structures.Filtering.Filter.CreateFile(OBJECT_GROUP_SELECTION|VIEW)`
   into `<model>\attributes`; `ModelObjectSelector.GetObjectsByFilterName` reads selection filters.
 * No Open API in 2022 for: model DWG/DXF export, exploding a component.
-* `contentattributes_global.lst` location and line format (`NAME TYPE "label" …`) are assumed from
-  the Template Editor settings; the parser is lenient, `TEKLA_MCP_ATTRIBUTE_FILES` overrides discovery.
+* Tekla 2022 (verified on an install): `contentattributes_global.lst` (~22 600 lines) lives in
+  `<install>\bin\applications\Tekla\Tools\TplEd\settings` and in each environment's
+  `template\settings`; lines are space-aligned `NAME TYPE ALIGN TRUE WIDTH [DECIMALS UNIT FORMAT]`
+  with no label. `TEKLA_MCP_ATTRIBUTE_FILES` overrides discovery.
